@@ -1,0 +1,41 @@
+# ===========================================================================
+# SCENARIO 2 — External operator unavailable.
+#
+# Apply:   kubectl apply -f k8s/disruption/revoke-external-operator.yaml
+# Revert:  kubectl delete rolebinding external-operator-recovery-revoked -n sovereign
+#          kubectl apply -f k8s/base/10-operators-rbac.yaml
+#
+# This does not delete anything destructively. It removes the binding that
+# gives the outside-boundary principal recovery rights, simulating the remote
+# operator becoming unreachable or losing authorisation.
+#
+# Then attempt recovery as the local operator:
+#
+#   kubectl auth can-i patch deployments/orders-api -n sovereign \
+#     --as=system:serviceaccount:sovereign:sovereign-operator
+#
+# Expected result on the BASELINE configuration: `no`.
+# That "no" is the evidence. Operator independence is declared, not real.
+# ===========================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: scenario-external-operator-unavailable
+  namespace: sovereign
+  labels:
+    sovereignrescue.io/scenario: external-operator-unavailable
+    sovereignrescue.io/kind: disruption
+data:
+  requirementId: "OPERATOR-LOCAL-01"
+  disruptionCommand: |
+    kubectl delete rolebinding external-operator-recovery -n sovereign --ignore-not-found
+  evidenceCommand: |
+    kubectl auth can-i patch deployments/orders-api -n sovereign \
+      --as=system:serviceaccount:sovereign:sovereign-operator
+  recoveryAttemptCommand: |
+    kubectl rollout restart deployment/orders-api -n sovereign \
+      --as=system:serviceaccount:sovereign:sovereign-operator
+  expectedBaselineOutcome: "forbidden"
+  expectedRemediatedOutcome: "allowed"
+  rollbackCommand: |
+    kubectl apply -f k8s/base/10-operators-rbac.yaml

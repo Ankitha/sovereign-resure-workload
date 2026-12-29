@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - service-account.yaml
+  - config.yaml
+  - workload.yaml
+  - network-policy.yaml
+labels:
+  - pairs:
+      app.kubernetes.io/name: orders-api
+      app.kubernetes.io/part-of: sovereign-rescue
+      app.kubernetes.io/managed-by: kustomize
+    includeSelectors: false
+    includeTemplates: true

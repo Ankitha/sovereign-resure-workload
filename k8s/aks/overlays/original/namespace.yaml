@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sr-original
+  labels:
+    sovereignrescue.io/workload-namespace: "true"
+    sovereignrescue.io/environment: original
+    sovereignrescue.io/subscription-id: 04ca2a8f-1dc9-41de-8903-57451cbefe1a
+    sovereignrescue.io/cluster-name: aks-sr-original

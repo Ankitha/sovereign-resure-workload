@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-api-seed
+data:
+  seed.json: |
+    [
+      {"customer":"recovery-demo","item":"recovery-widget","quantity":3},
+      {"customer":"recovery-demo","item":"recovery-gasket","quantity":1}
+    ]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sovereign-rescue-target-identity
+  labels:
+    sovereignrescue.io/environment: recovery
+    sovereignrescue.io/subscription-id: 04ca2a8f-1dc9-41de-8903-57451cbefe1a
+    sovereignrescue.io/cluster-name: aks-sr-recovery
+data:
+  purpose: guarded-live-target

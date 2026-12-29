@@ -1,0 +1,260 @@
+{
+  "$schema": "./workload-graph.schema.json",
+  "graphId": "orders-api-v1",
+  "workload": "orders-api",
+  "generatedAt": "2026-09-07T00:00:00Z",
+  "sourceOfTruth": "declared-from-iac-and-manifests",
+  "boundary": {
+    "id": "sovereign-a",
+    "region": "westeurope",
+    "description": "AKS cluster aks-sovrescue-sov on vnet-sovrescue-sov. Everything reachable only through this VNet is in-boundary."
+  },
+  "recoveryObjective": {
+    "rtoSeconds": 300,
+    "rpoSeconds": 3600,
+    "criticalUserJourney": "POST /orders followed by GET /orders returns the created order"
+  },
+
+  "nodes": [
+    {
+      "id": "orders-api",
+      "type": "service",
+      "displayName": "Orders API",
+      "location": "sovereign",
+      "criticalFor": ["run", "observe", "rebuild", "recover"],
+      "approved": true,
+      "executionAdapter": "kubernetes-deployment",
+      "kubernetes": { "kind": "Deployment", "namespace": "sovereign", "name": "orders-api" },
+      "healthEndpoint": "/actuator/health/readiness"
+    },
+    {
+      "id": "aks-sovereign",
+      "type": "compute-platform",
+      "displayName": "Sovereign AKS cluster",
+      "location": "sovereign",
+      "criticalFor": ["run", "rebuild", "recover"],
+      "approved": true,
+      "executionAdapter": null
+    },
+    {
+      "id": "primary-database",
+      "type": "datastore",
+      "displayName": "Orders PostgreSQL flexible server",
+      "location": "sovereign",
+      "criticalFor": ["run", "recover"],
+      "approved": true,
+      "executionAdapter": "network-policy-block",
+      "attributes": { "geoRedundantBackup": false, "privateNetworking": true }
+    },
+    {
+      "id": "backup-store",
+      "type": "datastore",
+      "displayName": "Local backup volume and storage account",
+      "location": "sovereign",
+      "criticalFor": ["recover"],
+      "approved": true,
+      "executionAdapter": null,
+      "attributes": { "lastRestoreTestDays": 190, "evidenceLevel": "declared" }
+    },
+    {
+      "id": "secret-store",
+      "type": "key-store",
+      "displayName": "Azure Key Vault (sovereign)",
+      "location": "sovereign",
+      "criticalFor": ["run", "recover"],
+      "approved": true,
+      "executionAdapter": null
+    },
+    {
+      "id": "local-registry",
+      "type": "artifact-store",
+      "displayName": "Sovereign Azure Container Registry",
+      "location": "sovereign",
+      "criticalFor": ["rebuild", "recover"],
+      "approved": true,
+      "executionAdapter": "registry-egress-block",
+      "attributes": { "populated": false, "note": "Exists but holds no orders-api image at baseline." }
+    },
+    {
+      "id": "local-telemetry",
+      "type": "monitoring",
+      "displayName": "In-cluster Prometheus scrape of /actuator/prometheus",
+      "location": "sovereign",
+      "criticalFor": ["observe"],
+      "approved": true,
+      "executionAdapter": null
+    },
+    {
+      "id": "sovereign-operator",
+      "type": "operator",
+      "displayName": "Local operator service account",
+      "location": "sovereign",
+      "criticalFor": ["recover"],
+      "approved": true,
+      "executionAdapter": "rbac-authorization-check",
+      "attributes": { "canBreakGlass": false, "verbs": ["get", "list", "watch"] }
+    },
+    {
+      "id": "recovery-runbook",
+      "type": "runbook",
+      "displayName": "Orders API recovery runbook",
+      "location": "external",
+      "criticalFor": ["recover"],
+      "approved": false,
+      "executionAdapter": null,
+      "attributes": { "storedIn": "external-wiki", "evidenceLevel": "declared" }
+    },
+
+    {
+      "id": "public-registry",
+      "type": "artifact-store",
+      "displayName": "Docker Hub",
+      "location": "external",
+      "criticalFor": ["rebuild", "recover"],
+      "approved": false,
+      "executionAdapter": "registry-egress-block",
+      "endpoint": "https://registry-1.docker.io/v2/"
+    },
+    {
+      "id": "base-image",
+      "type": "artifact",
+      "displayName": "eclipse-temurin:17-jre-jammy base image",
+      "location": "external",
+      "criticalFor": ["rebuild"],
+      "approved": false,
+      "executionAdapter": null
+    },
+    {
+      "id": "public-package-feed",
+      "type": "package-feed",
+      "displayName": "Maven Central",
+      "location": "external",
+      "criticalFor": ["rebuild"],
+      "approved": false,
+      "executionAdapter": "network-policy-block",
+      "endpoint": "https://repo.maven.apache.org/maven2/"
+    },
+    {
+      "id": "external-identity",
+      "type": "identity",
+      "displayName": "Public Entra ID endpoint",
+      "location": "external",
+      "criticalFor": ["run", "recover"],
+      "approved": false,
+      "executionAdapter": "network-policy-block",
+      "endpoint": "https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration"
+    },
+    {
+      "id": "external-telemetry",
+      "type": "monitoring",
+      "displayName": "External Application Insights collector",
+      "location": "external",
+      "criticalFor": ["observe"],
+      "approved": false,
+      "executionAdapter": "network-policy-block",
+      "endpoint": "https://dc.services.visualstudio.com/v2/track"
+    },
+    {
+      "id": "external-operator",
+      "type": "operator",
+      "displayName": "Remote operator service account",
+      "location": "external",
+      "criticalFor": ["recover"],
+      "approved": false,
+      "executionAdapter": "rbac-authorization-check",
+      "attributes": { "canBreakGlass": true, "verbs": ["update", "patch", "delete"] }
+    }
+  ],
+
+  "edges": [
+    { "from": "orders-api", "to": "aks-sovereign", "relationship": "runs-on", "critical": true, "crossesBoundary": false, "requiredFor": ["run"], "fallback": null },
+    { "from": "orders-api", "to": "primary-database", "relationship": "stores-data-in", "critical": true, "crossesBoundary": false, "requiredFor": ["run", "recover"], "fallback": "backup-store" },
+    { "from": "orders-api", "to": "secret-store", "relationship": "reads-secrets-from", "critical": true, "crossesBoundary": false, "requiredFor": ["run", "recover"], "fallback": null },
+    { "from": "primary-database", "to": "backup-store", "relationship": "restored-from", "critical": true, "crossesBoundary": false, "requiredFor": ["recover"], "fallback": null },
+
+    {
+      "from": "orders-api",
+      "to": "public-registry",
+      "relationship": "pulls-image-from",
+      "critical": true,
+      "crossesBoundary": true,
+      "requiredFor": ["recover", "rebuild"],
+      "fallback": null,
+      "hidden": true,
+      "note": "PLANTED BLOCKER 1. imagePullPolicy is Always, so any redeploy during isolation fails with ImagePullBackOff. A one-hop dependency scan that stops at 'the cluster is sovereign' misses this."
+    },
+    { "from": "orders-api", "to": "base-image", "relationship": "built-from", "critical": true, "crossesBoundary": true, "requiredFor": ["rebuild"], "fallback": null },
+    { "from": "base-image", "to": "public-registry", "relationship": "pulled-from", "critical": true, "crossesBoundary": true, "requiredFor": ["rebuild"], "fallback": null,
+      "note": "Transitive. This is the edge that makes rebuild independence false even after the runtime image is mirrored." },
+    { "from": "orders-api", "to": "public-package-feed", "relationship": "resolves-dependencies-from", "critical": true, "crossesBoundary": true, "requiredFor": ["rebuild"], "fallback": null },
+
+    { "from": "orders-api", "to": "external-identity", "relationship": "authenticates-through", "critical": true, "crossesBoundary": true, "requiredFor": ["run", "recover"], "fallback": null },
+    { "from": "orders-api", "to": "external-telemetry", "relationship": "observed-through", "critical": false, "crossesBoundary": true, "requiredFor": ["observe"], "fallback": "local-telemetry" },
+    { "from": "orders-api", "to": "local-telemetry", "relationship": "exposes-metrics-to", "critical": false, "crossesBoundary": false, "requiredFor": ["observe"], "fallback": null },
+
+    { "from": "orders-api", "to": "sovereign-operator", "relationship": "observed-by", "critical": false, "crossesBoundary": false, "requiredFor": [], "fallback": null },
+    {
+      "from": "orders-api",
+      "to": "external-operator",
+      "relationship": "operated-by",
+      "critical": true,
+      "crossesBoundary": true,
+      "requiredFor": ["recover"],
+      "fallback": null,
+      "hidden": true,
+      "note": "PLANTED BLOCKER 2. A local operator account exists, so operator independence looks satisfied. But only external-operator holds patch/delete on the deployment, so recovery authority sits outside the boundary."
+    },
+    { "from": "orders-api", "to": "recovery-runbook", "relationship": "recovered-using", "critical": true, "crossesBoundary": true, "requiredFor": ["recover"], "fallback": null },
+
+    { "from": "orders-api", "to": "local-registry", "relationship": "could-pull-image-from", "critical": false, "crossesBoundary": false, "requiredFor": [], "fallback": null,
+      "note": "The mirror exists but is empty at baseline. Remediation populates it and promotes this edge to pulls-image-from." }
+  ],
+
+  "plantedFindings": [
+    {
+      "id": "PF-1",
+      "title": "Recovery image is pulled from a public registry",
+      "requirementId": "ARTIFACT-LOCAL-01",
+      "visibleInNaiveScan": false,
+      "provenBy": "ImagePullBackOff observed during scenario external-isolation-redeploy",
+      "expectedFailureChain": [
+        "External egress denied by NetworkPolicy",
+        "docker.io unreachable from the sovereign namespace",
+        "imagePullPolicy=Always forces a fresh pull on redeploy",
+        "Pod enters ImagePullBackOff",
+        "Deployment never reaches ready replicas",
+        "RTO of 300s exceeded",
+        "RECOVERY BLOCKED"
+      ]
+    },
+    {
+      "id": "PF-2",
+      "title": "Recovery authority is held outside the boundary",
+      "requirementId": "OPERATOR-LOCAL-01",
+      "visibleInNaiveScan": false,
+      "provenBy": "kubectl auth can-i patch deployments/orders-api as sovereign-operator returns no",
+      "expectedFailureChain": [
+        "External operator unavailable",
+        "sovereign-operator holds only get/list/watch on deployments",
+        "Redeploy request from the local identity is rejected with 403 Forbidden",
+        "No in-boundary principal can perform the documented recovery step",
+        "RECOVERY BLOCKED"
+      ]
+    },
+    {
+      "id": "PF-3",
+      "title": "Backup restore capability is declared but never tested",
+      "requirementId": "DATA-RECOVER-01",
+      "visibleInNaiveScan": true,
+      "provenBy": "backup-store attribute lastRestoreTestDays=190, evidenceLevel=declared",
+      "expectedFailureChain": [
+        "Backup exists and is in-boundary",
+        "No restore has been executed in 190 days",
+        "Evidence level is declared, base confidence 0.25",
+        "Freshness factor for >180 days is 0.15",
+        "Data recoverability scores high but evidence confidence collapses",
+        "RECOVERABLE WITH CONDITIONS"
+      ]
+    }
+  ]
+}

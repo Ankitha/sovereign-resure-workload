@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "namePrefix": { "value": "sovrescue" },
+    "sovereignLocation": { "value": "westeurope" },
+    "externalLocation": { "value": "eastus" },
+    "denyInternetEgress": { "value": false },
+    "kubernetesVersion": { "value": "1.30" },
+    "nodeCount": { "value": 2 },
+    "nodeSize": { "value": "Standard_D2s_v5" },
+    "postgresAdminLogin": { "value": "sovadmin" },
+    "postgresAdminPassword": {
+      "reference": {
+        "keyVault": {
+          "id": "/subscriptions/<subscription-id>/resourceGroups/<bootstrap-rg>/providers/Microsoft.KeyVault/vaults/<bootstrap-kv>"
+        },
+        "secretName": "orders-db-password"
+      }
+    },
+    "deployExternalBoundary": { "value": true }
+  }
+}

@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: orders-db
+  namespace: sovereign
+  labels:
+    sovereignrescue.io/node: secret-store
+type: Opaque
+stringData:
+  # Replace via `kubectl create secret` or the Key Vault CSI driver in Azure.
+  # Kept inline only so the demo runs on kind/k3d with no cloud dependency.
+  DB_USER: sovadmin
+  DB_PASSWORD: ChangeMe-LocalDemoOnly
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-api-boundary
+  namespace: sovereign
+  labels:
+    sovereignrescue.io/node: boundary-declaration
+data:
+  SOVEREIGN_BOUNDARY_ID: "sovereign-a"
+  SOVEREIGN_REGION: "westeurope"
+  RTO_SECONDS: "300"
+  PROBE_TIMEOUT_MS: "2000"
+  BACKUP_PATH: "/var/backup/orders"
+
+  # ----- BASELINE: every one of these points outside the boundary ----------
+  # This is the configuration the baseline assessment scores. It looks healthy
+  # because all of these are reachable.
+  REGISTRY_LOCATION: "external"
+  REGISTRY_ENDPOINT: "https://registry-1.docker.io/v2/"
+  REGISTRY_FALLBACK: ""
+
+  PACKAGE_FEED_LOCATION: "external"
+  PACKAGE_FEED_ENDPOINT: "https://repo.maven.apache.org/maven2/"
+  PACKAGE_FEED_FALLBACK: ""
+
+  IDENTITY_LOCATION: "external"
+  IDENTITY_ENDPOINT: "https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration"
+  IDENTITY_FALLBACK: ""
+
+  TELEMETRY_LOCATION: "external"
+  TELEMETRY_ENDPOINT: "https://dc.services.visualstudio.com/v2/track"
+  TELEMETRY_FALLBACK: ""
+
+  DATABASE_LOCATION: "sovereign"
+  DATABASE_FALLBACK: "backup-store"
+
+  BACKUP_LOCATION: "sovereign"
+  SECRET_STORE_LOCATION: "sovereign"
+
+  # No approved registry configured yet, so /recovery/provenance fails.
+  APPROVED_REGISTRY_HOSTS: ""
+  OPERATOR_SERVICE_ACCOUNT: "external-operator"
+  FAIL_READINESS_ON_RUN_DEP: "false"

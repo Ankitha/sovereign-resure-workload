@@ -1,0 +1,57 @@
+# ===========================================================================
+# SCENARIO 1 — External isolation.
+#
+# Apply:   kubectl apply -f k8s/disruption/netpol-deny-external-egress.yaml
+# Revert:  kubectl delete -f k8s/disruption/netpol-deny-external-egress.yaml
+#
+# Allows DNS and in-cluster traffic; denies everything else leaving the pod.
+# Requires a CNI that enforces NetworkPolicy (Calico is enabled in the Bicep).
+#
+# Expected observable consequences:
+#   - GET /dependencies flips container-registry, package-feed,
+#     identity-provider and telemetry-collector to reachable=false
+#   - a `kubectl rollout restart` produces ImagePullBackOff because
+#     imagePullPolicy is Always and the image lives on docker.io
+#   - jobViability.rebuild and .recover become false
+# ===========================================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-external-egress
+  namespace: sovereign
+  labels:
+    sovereignrescue.io/scenario: external-isolation-redeploy
+    sovereignrescue.io/kind: disruption
+  annotations:
+    sovereignrescue.io/reverts-with: kubectl delete networkpolicy deny-external-egress -n sovereign
+spec:
+  podSelector:
+    matchLabels:
+      app: orders-api
+  policyTypes:
+    - Egress
+  egress:
+    # DNS must survive, otherwise every failure looks identical and we lose
+    # the ability to distinguish "blocked" from "cluster is broken".
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # In-boundary east-west traffic stays allowed.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              boundary: sovereign
+    # Private RFC1918 ranges represent in-boundary infrastructure.
+    - to:
+        - ipBlock:
+            cidr: 10.0.0.0/8
+        - ipBlock:
+            cidr: 172.16.0.0/12
+        - ipBlock:
+            cidr: 192.168.0.0/16

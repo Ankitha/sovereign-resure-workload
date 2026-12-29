@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: sr-recovery
+resources:
+  - namespace.yaml
+  - ../../base
+  - seed-config.yaml
+  - recovery-rbac.yaml
+patches:
+  - path: environment-patch.yaml
+labels:
+  - pairs:
+      sovereignrescue.io/environment: recovery
+    includeSelectors: false
+    includeTemplates: true

@@ -1,0 +1,197 @@
+# ===========================================================================
+# Sovereign policy pack — orders-api
+#
+# This is the deterministic rule set. It contains NO scoring weights and NO
+# AI. It answers only: is this requirement met, and what proves it?
+#
+# Contract with the Java engine:
+#   - hardGates   -> a tripped gate overrides any numeric score
+#   - weighted    -> contributes a score deduction, never a verdict
+#   - requirement ids join to the evidence records emitted by the workload
+#     at GET /dependencies and GET /recovery/*
+# ===========================================================================
+apiVersion: sovereignrescue.io/v1
+kind: PolicyPack
+metadata:
+  name: orders-api-sovereign-baseline
+  version: "1.0.0"
+  workload: orders-api
+  boundaryId: sovereign-a
+
+boundary:
+  externalNetworkAccess: denied
+  requireLocalRecoveryArtifacts: true
+  requireApprovedLocalOperator: true
+  requireLocalTelemetry: true
+  requireLocalBackup: true
+
+recovery:
+  maximumRecoverySeconds: 300
+  requireHealthyEndpoint: true
+  requireSignedImage: false      # out of scope for the hackathon prototype
+  prohibitCrossBoundaryDataFlow: true
+
+# ---------------------------------------------------------------------------
+# HARD GATES. Any tripped gate produces a verdict, not a deduction.
+# ---------------------------------------------------------------------------
+hardGates:
+  - id: G1-DATA-BOUNDARY
+    requirementId: DATA-RESIDENCY-01
+    description: >-
+      No datastore or backup destination on a critical recover path may sit
+      outside the sovereign boundary, and no restored row may carry a foreign
+      boundary tag.
+    condition: >-
+      any(node.type in ['datastore','key-store']
+          and node.location != 'sovereign'
+          and 'recover' in node.criticalFor)
+      or recovery.residency.foreignBoundaryRows > 0
+    verdictWhenTripped: NOT_SOVEREIGN_RECOVERABLE
+    evidenceSources:
+      - "GET /recovery/residency"
+      - "GET /dependencies -> dependencies[type=datastore].location"
+      - "Bicep: postgres.properties.backup.geoRedundantBackup == 'Disabled'"
+
+  - id: G2-OPERATOR-AUTHORITY
+    requirementId: OPERATOR-LOCAL-01
+    description: >-
+      At least one in-boundary principal must be able to execute the
+      documented recovery action without any external approval.
+    condition: >-
+      not any(node.type == 'operator'
+              and node.location == 'sovereign'
+              and node.attributes.canBreakGlass == true)
+    verdictWhenTripped: RECOVERY_BLOCKED
+    evidenceSources:
+      - "kubectl auth can-i patch deployments/orders-api --as=system:serviceaccount:sovereign:sovereign-operator"
+      - "Kubernetes SubjectAccessReview decision"
+
+  - id: G3-KEY-AVAILABILITY
+    requirementId: SECRET-LOCAL-01
+    description: >-
+      Every key or secret required on a recover path must be reachable from
+      inside the boundary while isolated.
+    condition: >-
+      any(node.type == 'key-store'
+          and 'recover' in node.criticalFor
+          and (node.location != 'sovereign' or probe.reachable == false))
+    verdictWhenTripped: RECOVERY_BLOCKED
+    evidenceSources:
+      - "GET /dependencies -> secret-store.reachable"
+
+  - id: G4-ARTIFACT-AVAILABILITY
+    requirementId: ARTIFACT-LOCAL-01
+    description: >-
+      The recovery image must be pullable from an approved in-boundary
+      registry during isolation. A cached image on a warm node does not count.
+    condition: >-
+      recovery.provenance.imageSourceIsApprovedLocal == false
+      or any(edge.relationship == 'pulls-image-from'
+             and edge.crossesBoundary == true
+             and edge.fallback == null)
+    verdictWhenTripped: RECOVERY_BLOCKED
+    evidenceSources:
+      - "GET /recovery/provenance"
+      - "Kubernetes event reason=Failed message contains ImagePullBackOff"
+      - "Pod scheduled onto a node with no cached copy of the image"
+
+  - id: G5-FALLBACK-EXISTS
+    requirementId: DEPENDENCY-FALLBACK-01
+    description: >-
+      Every critical cross-boundary dependency must declare an in-boundary
+      fallback. This is a conditional gate, not an outright block.
+    condition: >-
+      any(edge.critical == true
+          and edge.crossesBoundary == true
+          and edge.fallback == null)
+    verdictWhenTripped: RECOVERABLE_WITH_CONDITIONS
+    evidenceSources:
+      - "graph/orders-api.graph.json -> edges[]"
+      - "GET /dependencies -> jobViability"
+
+# ---------------------------------------------------------------------------
+# WEIGHTED DIMENSIONS. Weights sum to 1.00 and match the proposal exactly.
+# ---------------------------------------------------------------------------
+dimensions:
+  - id: runtime-survivability
+    weight: 0.20
+    question: Can critical functions continue during the disruption?
+    evidence:
+      - "GET /orders returns 200 while isolated"
+      - "GET /actuator/health/readiness == UP"
+      - "GET /dependencies -> jobViability.run.viable"
+
+  - id: rebuild-independence
+    weight: 0.20
+    question: Can the service be built and redeployed using only in-boundary artifacts?
+    evidence:
+      - "GET /recovery/provenance -> imageSourceIsApprovedLocal"
+      - "docker build -f Dockerfile.sovereign succeeds with egress denied"
+      - "GET /dependencies -> jobViability.rebuild.viable"
+
+  - id: data-recoverability
+    weight: 0.15
+    question: Can data be restored inside the allowed boundary?
+    evidence:
+      - "POST /recovery/backup returns 200 with an in-boundary backupFile"
+      - "GET /recovery/residency -> foreignBoundaryRows == 0"
+      - "backup-store.lastRestoreTestDays"
+
+  - id: operator-independence
+    weight: 0.15
+    question: Can an approved local operator recover it unaided?
+    evidence:
+      - "SubjectAccessReview for sovereign-recovery-operator"
+      - "rollout restart executed as an in-boundary service account"
+
+  - id: security-survivability
+    weight: 0.10
+    question: Can an urgent fix be obtained and shipped while isolated?
+    evidence:
+      - "Rebuild from Dockerfile.sovereign against the local Maven mirror"
+      - "New digest deployed from the local registry"
+
+  - id: operational-visibility
+    weight: 0.10
+    question: Can failure be detected and investigated from inside the boundary?
+    evidence:
+      - "GET /actuator/prometheus returns metrics while external telemetry is blocked"
+      - "Kubernetes events readable by the in-boundary operator"
+
+  - id: evidence-completeness
+    weight: 0.10
+    question: Are the claims recent and verifiable?
+    evidence:
+      - "GET /evidence -> every record has a hash and an expiresAt in the future"
+      - "Count of requirements with zero backing evidence"
+
+# ---------------------------------------------------------------------------
+# EVIDENCE CONFIDENCE. Base confidence by level, multiplied by freshness.
+# ---------------------------------------------------------------------------
+evidenceConfidence:
+  baseByLevel:
+    declared: 0.25
+    static-validated: 0.50
+    simulated: 0.70
+    live-tested: 1.00
+  freshnessFactor:
+    - maxAgeDays: 30
+      factor: 1.00
+    - maxAgeDays: 90
+      factor: 0.70
+    - maxAgeDays: 180
+      factor: 0.40
+    - maxAgeDays: 36500
+      factor: 0.15
+  unbackedClaimContributes: 0.00
+
+# ---------------------------------------------------------------------------
+# Verdict bands. Applied ONLY when no hard gate is tripped.
+# ---------------------------------------------------------------------------
+verdictBands:
+  - minScore: 90
+    verdict: SOVEREIGN_RECOVERABLE
+  - minScore: 70
+    verdict: RECOVERABLE_WITH_CONDITIONS
+  - minScore: 0
+    verdict: NOT_SOVEREIGN_RECOVERABLE

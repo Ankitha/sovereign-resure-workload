@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: backup-restore-path-loss
+name: Backup restore path unavailable
+description: Removes backup resources to expose recovery paths without a restorable source.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Backup paths are modeled]
+actions:
+  - {id: backup-down, type: NODE_OUTAGE, scope: {nodeTypes: [BACKUP]}, parameters: {}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

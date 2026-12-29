@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-api-seed
+data:
+  seed.json: |
+    [
+      {"customer":"original-demo","item":"original-widget","quantity":2},
+      {"customer":"original-demo","item":"original-gasket","quantity":1}
+    ]

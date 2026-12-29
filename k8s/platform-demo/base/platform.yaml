@@ -1,0 +1,155 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sovereign-rescue-api
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: sovereign-rescue-api
+  template:
+    metadata:
+      labels:
+        app: sovereign-rescue-api
+    spec:
+      serviceAccountName: sovereign-rescue-api
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: platform-api
+          ports:
+            - name: http
+              containerPort: 8090
+          env:
+            - name: SERVER_PORT
+              value: "8090"
+            - name: SERVER_ADDRESS
+              value: 0.0.0.0
+            - name: RESCUE_LIVE_ENABLED
+              value: "false"
+            - name: RESCUE_CLUSTER_READ_ENABLED
+              value: "false"
+            - name: RESCUE_METADATA_PATH
+              value: /data/metadata.json
+            - name: RESCUE_OLLAMA_URL
+              value: ""
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            tcpSocket:
+              port: http
+          livenessProbe:
+            tcpSocket:
+              port: http
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sovereign-rescue-api
+spec:
+  selector:
+    app: sovereign-rescue-api
+  ports:
+    - name: http
+      port: 8090
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sovereign-rescue-ui
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sovereign-rescue-ui
+  template:
+    metadata:
+      labels:
+        app: sovereign-rescue-ui
+    spec:
+      serviceAccountName: demo-workload
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ui
+          image: platform-ui
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 500m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sovereign-rescue-ui
+spec:
+  selector:
+    app: sovereign-rescue-ui
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

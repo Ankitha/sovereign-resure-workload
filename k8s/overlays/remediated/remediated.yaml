@@ -1,0 +1,138 @@
+# ===========================================================================
+# REMEDIATED overlay.
+#
+# Apply after a disruption has proven the baseline fails:
+#   kubectl apply -f k8s/overlays/remediated/
+#
+# Four changes, each one closing exactly one proven gap:
+#   1. image + registry moved in-boundary            -> ARTIFACT-LOCAL-01
+#   2. package feed mirrored in-boundary             -> ARTIFACT-LOCAL-02
+#   3. identity + telemetry given in-boundary paths  -> IDENTITY/TELEMETRY-LOCAL
+#   4. a least-privilege local recovery role         -> OPERATOR-LOCAL-01
+#
+# Re-running the same scenario after this must flip the verdict.
+# ===========================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-api-boundary
+  namespace: sovereign
+  labels:
+    sovereignrescue.io/node: boundary-declaration
+    sovereignrescue.io/state: remediated
+data:
+  SOVEREIGN_BOUNDARY_ID: "sovereign-a"
+  SOVEREIGN_REGION: "westeurope"
+  RTO_SECONDS: "300"
+  PROBE_TIMEOUT_MS: "2000"
+  BACKUP_PATH: "/var/backup/orders"
+
+  # ----- REMEDIATED: every dependency now resolves in-boundary -------------
+  REGISTRY_LOCATION: "sovereign"
+  REGISTRY_ENDPOINT: "https://REPLACE_ACR.azurecr.io/v2/"
+  REGISTRY_FALLBACK: ""
+
+  PACKAGE_FEED_LOCATION: "sovereign"
+  PACKAGE_FEED_ENDPOINT: "http://nexus.sovereign.svc.cluster.local:8081/repository/maven-public/"
+  PACKAGE_FEED_FALLBACK: ""
+
+  # Identity moves to the cluster's own OIDC issuer + workload identity.
+  IDENTITY_LOCATION: "sovereign"
+  IDENTITY_ENDPOINT: "https://kubernetes.default.svc/.well-known/openid-configuration"
+  IDENTITY_FALLBACK: ""
+
+  # Telemetry moves to in-cluster Prometheus scraping /actuator/prometheus.
+  TELEMETRY_LOCATION: "sovereign"
+  TELEMETRY_ENDPOINT: "http://prometheus.sovereign.svc.cluster.local:9090/-/ready"
+  TELEMETRY_FALLBACK: ""
+
+  DATABASE_LOCATION: "sovereign"
+  DATABASE_FALLBACK: "backup-store"
+  BACKUP_LOCATION: "sovereign"
+  SECRET_STORE_LOCATION: "sovereign"
+
+  APPROVED_REGISTRY_HOSTS: "REPLACE_ACR.azurecr.io,localhost:5000"
+  OPERATOR_SERVICE_ACCOUNT: "sovereign-recovery-operator"
+  # Now enforcing: a run-critical cross-boundary dependency fails readiness.
+  FAIL_READINESS_ON_RUN_DEP: "true"
+---
+# Remediation 4: a least-privilege IN-BOUNDARY recovery role.
+# Note what it does NOT grant: no secret read, no RBAC edit, no namespace-wide
+# delete. Just enough to redeploy the one workload.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sovereign-recovery-operator
+  namespace: sovereign
+  labels:
+    sovereignrescue.io/node: local-recovery-operator
+    sovereignrescue.io/location: sovereign
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sovereign-recovery-operator
+  namespace: sovereign
+  annotations:
+    sovereignrescue.io/remediates: OPERATOR-LOCAL-01
+    sovereignrescue.io/justification: >-
+      Minimum rights for an in-boundary principal to restart and roll back the
+      orders-api deployment without any external approval path.
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["orders-api"]
+    verbs: ["get", "patch", "update"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "events"]
+    verbs: ["get", "list", "watch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sovereign-recovery-operator
+  namespace: sovereign
+subjects:
+  - kind: ServiceAccount
+    name: sovereign-recovery-operator
+    namespace: sovereign
+roleRef:
+  kind: Role
+  name: sovereign-recovery-operator
+  apiGroup: rbac.authorization.k8s.io
+---
+# Remediations 1-3: the deployment now pulls from the in-boundary registry.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-api
+  namespace: sovereign
+  annotations:
+    sovereignrescue.io/remediates: ARTIFACT-LOCAL-01
+spec:
+  # Restated from the base, unchanged. A Deployment's selector is immutable and
+  # required, so without it this file is not a valid Deployment on its own and
+  # cannot be validated or applied to a cluster that does not already run it.
+  # Merging it over the base is a no-op.
+  selector:
+    matchLabels:
+      app: orders-api
+  template:
+    metadata:
+      labels:
+        app: orders-api
+        boundary: sovereign
+      annotations:
+        sovereignrescue.io/state: remediated
+    spec:
+      serviceAccountName: orders-api
+      containers:
+        - name: orders-api
+          image: REPLACE_ACR.azurecr.io/orders-api:sovereign
+          imagePullPolicy: Always
+          env:
+            - name: IMAGE_REFERENCE
+              value: "REPLACE_ACR.azurecr.io/orders-api:sovereign"

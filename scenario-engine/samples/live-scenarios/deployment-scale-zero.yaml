@@ -1,0 +1,14 @@
+schemaVersion: "1.0"
+id: live-deployment-scale-zero
+name: Guarded recovery deployment scale disruption
+description: Scales one explicitly bound recovery Deployment to zero and restores its captured replica count.
+preconditions: [Exact recovery target is approved, Replica count is within the bounded range]
+actions:
+  - id: scale-recovery-deployment-zero
+    type: KUBERNETES_DEPLOYMENT_SCALE_ZERO
+    scope: {nodeIds: [recovery-orders-deployment]}
+    parameters: {}
+duration: PT2M
+successCriteria: [Zero replicas are observed before the original replica count is restored]
+cleanupMetadata: {rollback: Restore captured replicas and verify recovery}
+safetyClassification: LIVE_GUARDED

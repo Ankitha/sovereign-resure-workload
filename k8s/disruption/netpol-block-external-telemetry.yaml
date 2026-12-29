@@ -1,0 +1,59 @@
+# ===========================================================================
+# SCENARIO 3 — External monitoring unavailable.
+#
+# Apply:   kubectl apply -f k8s/disruption/netpol-block-external-telemetry.yaml
+# Revert:  kubectl delete -f k8s/disruption/netpol-block-external-telemetry.yaml
+#
+# Narrower than Scenario 1: only the telemetry path leaves the boundary.
+# Everything else stays reachable. This isolates the question "can an
+# in-boundary operator still observe and diagnose a recovery?" from the
+# question "can the workload still run?".
+#
+# Expected observable consequences:
+#   - telemetry-collector flips to reachable=false
+#   - jobViability.observe becomes false (no in-boundary fallback declared)
+#   - jobViability.run stays true, proving the workload survives blind
+#   - /actuator/prometheus keeps serving, which is the remediation evidence:
+#     local scrape is a viable in-boundary observability path
+# ===========================================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: block-external-telemetry
+  namespace: sovereign
+  labels:
+    sovereignrescue.io/scenario: external-monitoring-unavailable
+    sovereignrescue.io/kind: disruption
+spec:
+  podSelector:
+    matchLabels:
+      app: orders-api
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              boundary: sovereign
+    # Public internet stays reachable EXCEPT the telemetry collector range.
+    # Kubernetes NetworkPolicy is allow-list only, so the exclusion is
+    # expressed with `except` on the internet block.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              # Azure Monitor / Application Insights ingestion ranges.
+              - 20.37.156.0/24
+              - 20.43.64.0/24
+              - 40.79.0.0/16
+        - ipBlock:
+            cidr: 10.0.0.0/8

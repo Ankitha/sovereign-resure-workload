@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>io.github.sovereignrescue</groupId>
+  <artifactId>sovereign-rescue-reactor</artifactId>
+  <version>1.0.0</version>
+  <packaging>pom</packaging>
+  <name>Sovereign Rescue (reactor)</name>
+  <description>
+    Aggregator only -- not a parent POM. Each module keeps its own independent parent
+    (spring-boot-starter-parent for the services; no parent for the plain-Java
+    scenario-engine library) so every module stays independently buildable and
+    independently deployable, which is the point of a microservices layout. This root
+    POM exists purely so `mvn install` at the repo root builds all modules in the correct
+    dependency order: scenario-engine must install before clone-recovery-service, which
+    depends on it.
+  </description>
+
+  <modules>
+    <module>scenario-engine</module>
+    <module>app/orders-api</module>
+    <module>app/clone-recovery-service</module>
+    <module>app/sovereign-rescue-api</module>
+  </modules>
+</project>

@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: platform-demo-live-config
+data:
+  kubeconfig: |
+    apiVersion: v1
+    kind: Config
+    clusters:
+      - name: in-cluster
+        cluster:
+          server: https://kubernetes.default.svc
+          certificate-authority: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    users:
+      - name: service-account
+        user:
+          tokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+    contexts:
+      - name: demo
+        context:
+          cluster: in-cluster
+          user: service-account
+          namespace: sovereign-demo
+    current-context: demo
+  application.yaml: |
+    rescue:
+      clusters:
+        - id: demo
+          name: Approved disposable demo
+          context: demo
+          namespaces: [sovereign-demo]
+      targets:
+        - cluster-id: demo
+          namespace: sovereign-demo
+          deployment: orders-api
+          container: orders-api
+          non-production: true
+          local-images: {}
+      observation-timeout-seconds: 60
+      command-timeout-seconds: 15

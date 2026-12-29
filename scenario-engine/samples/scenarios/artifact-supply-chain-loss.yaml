@@ -1,0 +1,12 @@
+schemaVersion: "1.0"
+id: artifact-supply-chain-loss
+name: Registry and package feed loss
+description: Removes registries and package feeds simultaneously to test cached rebuild inputs.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Artifact and package sources are modeled]
+actions:
+  - {id: registries-down, type: REGISTRY_UNAVAILABLE, scope: {}, parameters: {}}
+  - {id: feeds-down, type: PACKAGE_FEED_UNAVAILABLE, scope: {}, parameters: {}}
+duration: PT15M
+successCriteria: [Rebuild and patch paths identify all unavailable inputs]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

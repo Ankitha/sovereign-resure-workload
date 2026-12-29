@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sovereign
+  labels:
+    boundary: sovereign
+    sovereignrescue.io/workload: orders-api
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: external
+  labels:
+    boundary: external
+    sovereignrescue.io/role: outside-boundary

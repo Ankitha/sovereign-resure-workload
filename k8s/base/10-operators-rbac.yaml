@@ -1,0 +1,99 @@
+# ===========================================================================
+# Operator identities.
+#
+# THE PLANTED BLOCKER: `sovereign-operator` is deliberately given read-only
+# rights. It can see the deployment but cannot restart or patch it. The only
+# principal that can actually perform recovery is `external-operator`, which
+# sits outside the boundary.
+#
+# A naive readiness review sees "a local service account exists" and scores
+# operator independence as satisfied. Scenario 2 proves otherwise: the
+# recovery action returns a 403 from the local identity.
+#
+# The remediated overlay adds `sovereign-recovery-operator` with the minimum
+# rights needed to redeploy, and nothing more.
+# ===========================================================================
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: orders-api
+  namespace: sovereign
+  labels:
+    sovereignrescue.io/node: workload-identity
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sovereign-operator
+  namespace: sovereign
+  labels:
+    sovereignrescue.io/node: local-operator
+    sovereignrescue.io/location: sovereign
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: external-operator
+  namespace: sovereign
+  labels:
+    sovereignrescue.io/node: remote-operator
+    sovereignrescue.io/location: external
+---
+# Local operator: READ ONLY. Cannot recover. This is the hidden gap.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sovereign-operator-readonly
+  namespace: sovereign
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "configmaps", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sovereign-operator-readonly
+  namespace: sovereign
+subjects:
+  - kind: ServiceAccount
+    name: sovereign-operator
+    namespace: sovereign
+roleRef:
+  kind: Role
+  name: sovereign-operator-readonly
+  apiGroup: rbac.authorization.k8s.io
+---
+# External operator: holds the recovery rights. Outside the boundary.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: external-operator-recovery
+  namespace: sovereign
+  annotations:
+    sovereignrescue.io/violation: >-
+      Recovery authority is held by a principal outside the sovereign boundary.
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["get", "list", "watch", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods", "pods/eviction"]
+    verbs: ["get", "list", "watch", "delete", "create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: external-operator-recovery
+  namespace: sovereign
+subjects:
+  - kind: ServiceAccount
+    name: external-operator
+    namespace: sovereign
+roleRef:
+  kind: Role
+  name: external-operator-recovery
+  apiGroup: rbac.authorization.k8s.io

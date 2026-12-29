@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sovereign RESCUE — Evidence-backed recovery assurance under exclusion</title>
+<script>
+  (() => {
+    const param = new URLSearchParams(window.location.search).get("scoutTheme");
+    const theme =
+      param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
+<style>
+:root {
+  color-scheme: light;
+  --cp-bg: #f7f4ef;
+  --cp-bg-elevated: #fcfbf8;
+  --cp-surface: #ffffff;
+  --cp-surface-soft: #f5f5f5;
+  --cp-border: #dedede;
+  --cp-border-strong: #919191;
+  --cp-text: #242424;
+  --cp-text-muted: #5c5c5c;
+  --cp-text-soft: #6f6f6f;
+  --cp-accent: #b11f4b;
+  --cp-accent-hover: #9a1a41;
+  --cp-accent-soft: rgba(177, 31, 75, 0.08);
+  --cp-accent-fg: #ffffff;
+  --cp-success: #16a34a;
+  --cp-danger: #dc2626;
+  --cp-warning: #f59e0b;
+  --cp-link: #0078d4;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+  --cp-overlay: rgba(255, 255, 255, 0.8);
+  --cp-panel: rgba(255, 255, 255, 0.86);
+  --cp-panel-strong: rgba(255, 255, 255, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.55);
+  --cp-highlight: rgba(177, 31, 75, 0.12);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --cp-bg: #3d3b3a;
+  --cp-bg-elevated: #343231;
+  --cp-surface: #292929;
+  --cp-surface-soft: #2e2e2e;
+  --cp-border: #474747;
+  --cp-border-strong: #5f5f5f;
+  --cp-text: #dedede;
+  --cp-text-muted: #919191;
+  --cp-text-soft: #b0b0b0;
+  --cp-accent: #fd8ea1;
+  --cp-accent-hover: #fb7b91;
+  --cp-accent-soft: rgba(253, 142, 161, 0.14);
+  --cp-accent-fg: #1a1a1a;
+  --cp-success: #4ade80;
+  --cp-danger: #f87171;
+  --cp-warning: #fbbf24;
+  --cp-link: #4da6ff;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+  --cp-overlay: rgba(41, 41, 41, 0.88);
+  --cp-panel: rgba(41, 41, 41, 0.72);
+  --cp-panel-strong: rgba(41, 41, 41, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.04);
+  --cp-highlight: rgba(253, 142, 161, 0.12);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--cp-bg);
+  color: var(--cp-text);
+  font-family: "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  background: var(--cp-surface);
+  border-bottom: 1px solid var(--cp-border);
+  padding: 0.75rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.brand-name { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.06em; }
+.brand-sub { font-size: 0.8rem; color: var(--cp-text-muted); }
+
+.header-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+
+.btn {
+  background: var(--cp-surface-soft);
+  border: 1px solid var(--cp-border-strong);
+  color: var(--cp-text);
+  padding: 0.45rem 0.9rem;
+  border-radius: 0.625rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.btn:hover { border-color: var(--cp-accent); }
+.btn-primary {
+  background: var(--cp-accent);
+  color: var(--cp-accent-fg);
+  border-color: var(--cp-accent);
+}
+.btn-primary:hover { background: var(--cp-accent-hover); border-color: var(--cp-accent-hover); }
+
+main {
+  max-width: 1400px;
+  width: 100%;
+  margin: 1rem auto 2rem;
+  padding: 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.player-card {
+  background: var(--cp-surface);
+  border: 1px solid var(--cp-border);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 0 2px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.14);
+}
+
+.viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+#stage { width: 100%; height: 100%; display: block; }
+
+.hud-title {
+  position: absolute;
+  top: 4%;
+  left: 3.5%;
+  z-index: 12;
+  pointer-events: none;
+  max-width: 60%;
+}
+.hud-pill {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #7ee9ff;
+  background: rgba(6, 12, 24, 0.75);
+  border: 1px solid rgba(126, 233, 255, 0.35);
+  padding: 0.2rem 0.55rem;
+  border-radius: 0.625rem;
+  margin-bottom: 0.4rem;
+}
+.hud-line {
+  font-size: clamp(0.85rem, 1.7vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+
+.hud-tc {
+  position: absolute;
+  top: 4%;
+  right: 3.5%;
+  z-index: 12;
+  font-family: Consolas, "Courier New", Courier, monospace;
+  font-size: clamp(0.7rem, 1vw, 0.95rem);
+  font-weight: 700;
+  color: #7ee9ff;
+  background: rgba(6, 12, 24, 0.75);
+  border: 1px solid rgba(126, 233, 255, 0.35);
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.625rem;
+}
+
+.cc-layer {
+  position: absolute;
+  bottom: 5%;
+  left: 6%;
+  right: 6%;
+  text-align: center;
+  z-index: 12;
+  pointer-events: none;
+}
+.cc-box {
+  display: inline-block;
+  background: rgba(6, 12, 24, 0.86);
+  border: 1px solid rgba(126, 233, 255, 0.3);
+  color: #ffffff;
+  font-size: clamp(0.75rem, 1.35vw, 1.15rem);
+  line-height: 1.45;
+  padding: 0.45rem 1rem;
+  border-radius: 0.625rem;
+  max-width: 90%;
+}
+
+.controls {
+  border-top: 1px solid var(--cp-border);
+  padding: 0.8rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.scrub-row { display: flex; align-items: center; gap: 0.8rem; }
+#scrub { flex: 1; accent-color: var(--cp-accent); cursor: pointer; }
+.scrub-time {
+  font-family: Consolas, "Courier New", Courier, monospace;
+  font-size: 0.85rem;
+  color: var(--cp-text-muted);
+  min-width: 108px;
+  text-align: right;
+}
+.btn-row { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.transport { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+.chapters { display: flex; gap: 0.3rem; overflow-x: auto; padding-bottom: 0.2rem; }
+.chip {
+  background: var(--cp-surface-soft);
+  border: 1px solid var(--cp-border);
+  color: var(--cp-text-muted);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.625rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.chip:hover { border-color: var(--cp-accent); color: var(--cp-text); }
+.chip.on { background: var(--cp-accent-soft); border-color: var(--cp-accent); color: var(--cp-accent); }
+.opts { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
+.opt { font-size: 0.8rem; color: var(--cp-text-muted); display: flex; align-items: center; gap: 0.3rem; cursor: pointer; }
+
+.prompter {
+  background: var(--cp-surface);
+  border: 1px solid var(--cp-border);
+  border-left: 3px solid var(--cp-accent);
+  border-radius: 16px;
+  padding: 1rem 1.1rem;
+}
+.prompter-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cp-accent);
+  margin-bottom: 0.4rem;
+}
+.prompter-body { font-size: 1rem; line-height: 1.55; color: var(--cp-text); }
+.prompter-dir { font-size: 0.85rem; color: var(--cp-text-muted); margin-top: 0.5rem; }
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 0.9rem;
+}
+.card {
+  background: var(--cp-surface);
+  border: 1px solid var(--cp-border);
+  border-radius: 16px;
+  padding: 0.95rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.card:hover { border-color: var(--cp-accent); transform: translateY(-2px); }
+.card.on { border-color: var(--cp-accent); background: var(--cp-accent-soft); }
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.card-tag { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; color: var(--cp-accent); text-transform: uppercase; }
+.card-tc { font-family: Consolas, "Courier New", Courier, monospace; font-size: 0.75rem; color: var(--cp-text-muted); }
+.card-title { font-size: 1rem; font-weight: 700; }
+.card-desc { font-size: 0.83rem; color: var(--cp-text-muted); line-height: 1.45; }
+.card-vo {
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--cp-text);
+  background: var(--cp-surface-soft);
+  border-left: 2px solid var(--cp-accent);
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.625rem;
+}
+.act-note { font-size: 0.85rem; color: var(--cp-text-muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-name">SOVEREIGN RESCUE</span>
+    <span class="brand-sub">Evidence-backed recovery assurance under exclusion &middot; 02:00 cinematic cut</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn" id="btnPresenter">Presenter mode: OFF</button>
+    <button class="btn" id="btnSound">Sound: ON</button>
+    <button class="btn btn-primary" id="btnPlayTop">Play 02:00</button>
+  </div>
+</header>
+
+<main>
+  <div class="player-card">
+    <div class="viewport" id="viewport">
+      <canvas id="stage" width="1920" height="1080"></canvas>
+      <div class="hud-title" id="hud">
+        <div class="hud-pill" id="hudPill">SCENE 01</div>
+        <div class="hud-line" id="hudLine">SOVEREIGNTY WAS A QUESTION OF LOCATION</div>
+      </div>
+      <div class="hud-tc" id="hudTc">00:00.00 / 02:00.00</div>
+      <div class="cc-layer" id="ccLayer">
+        <div class="cc-box" id="ccBox">For years, sovereignty was measured by where data lived.</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="scrub-row">
+        <input type="range" id="scrub" min="0" max="120" step="0.05" value="0">
+        <span class="scrub-time" id="scrubTime">00:00 / 02:00</span>
+      </div>
+      <div class="btn-row">
+        <div class="transport">
+          <button class="btn" id="btnReset">Restart</button>
+          <button class="btn" id="btnBack">-5s</button>
+          <button class="btn btn-primary" id="btnPlay">Play</button>
+          <button class="btn" id="btnFwd">+5s</button>
+        </div>
+        <div class="chapters" id="chapters"></div>
+        <div class="opts">
+          <label class="opt"><input type="checkbox" id="chkCC" checked> Captions</label>
+          <button class="btn" id="btnFull">Fullscreen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prompter">
+    <div class="prompter-label">Presenter teleprompter &amp; shot direction</div>
+    <div class="prompter-body" id="prompterBody"></div>
+    <div class="prompter-dir" id="prompterDir"></div>
+  </div>
+
+  <p class="act-note" id="actNote"></p>
+  <div class="board" id="board"></div>
+</main>
+
+<script>
+/* ===========================================================================
+   SOVEREIGN RESCUE — 2:00 cinematic cut
+   12 scenes, exact 120.000s timeline, 214 spoken words.
+   Cold open follows the approved narration:
+     darkness -> "where data lived" -> collapse -> isolation mode ->
+     green posture -> failed recovery requests -> title reveal at 00:42.
+   =========================================================================== */
+
+const SCENES = [
+  {
+    n: 1, start: 0, end: 10,
+    act: "ACT I — FALSE CONFIDENCE",
+    tag: "COLD OPEN",
+    title: "For Years, Sovereignty Meant Location",
+    hud: "SOVEREIGNTY WAS A QUESTION OF LOCATION",
+    vo: "For years, sovereignty was measured by where data lived. Then the world changed.",
+    desc: "Open in complete darkness. Two fictional nations, Altheria and Verensk, resolve out of black, joined by glowing global infrastructure routes.",
+    dir: "Hold the black for a full two seconds. Deliver the first line before any light appears. Let 'Then the world changed' land on the first route flicker."
+  },
+  {
+    n: 2, start: 10, end: 21,
+    act: "ACT I — FALSE CONFIDENCE",
+    tag: "GLOBAL COLLAPSE",
+    title: "Communications Collapse",
+    hud: "WHEN CONNECTION BECOMES DEPENDENCY",
+    vo: "Communications collapse. International routes disappear. Distant critical infrastructure loses power. A secure data center enters isolation mode.",
+    desc: "International routes sever. Distant facility blocks go dark one by one. A single secure site declares ISOLATION MODE ENGAGED.",
+    dir: "Four short sentences, four visual beats. No urgency in the voice — the restraint is what makes it land."
+  },
+  {
+    n: 3, start: 21, end: 31,
+    act: "ACT I — FALSE CONFIDENCE",
+    tag: "SOVEREIGN POSTURE",
+    title: "Everything Reads Green",
+    hud: "DEPLOYED SOVEREIGNLY",
+    vo: "Inside the boundary, one sovereign environment remains. Application healthy. Data residency compliant. Network restricted. Sovereignty posture green.",
+    desc: "The surviving sovereign environment glows inside a protected national boundary. The posture dashboard reports Healthy, Compliant, Restricted, Green.",
+    dir: "Read the four dashboard rows as a checklist, then stop. The pause after 'green' is the most important silence in the film."
+  },
+  {
+    n: 4, start: 31, end: 42,
+    act: "ACT I — FALSE CONFIDENCE",
+    tag: "THE RECOVERY ATTEMPT",
+    title: "Three Requests Leave The Boundary",
+    hud: "HEALTHY DOES NOT MEAN RECOVERABLE",
+    vo: "Then recovery begins. The application requests an external image, an external identity, an external operator. Each request fails.",
+    desc: "A recovery attempt starts. Three requests cross the boundary for image, identity and operator. Each returns FAILED, and the green posture fractures into red dependency lines.",
+    dir: "Name the three requests evenly. 'Each request fails' is flat and final — no dramatisation needed."
+  },
+  {
+    n: 5, start: 42, end: 53,
+    act: "ACT II — MOMENT OF TRUTH",
+    tag: "TITLE REVEAL",
+    title: "Sovereign Rescue",
+    hud: "THE RECOVERY ASSURANCE PLATFORM",
+    vo: "The application was sovereign while it was running. But it could not recover sovereignly. This is Sovereign Rescue: evidence-backed recovery assurance under exclusion.",
+    desc: "Title card reveals SOVEREIGN RESCUE with the subtitle 'Evidence-backed recovery assurance under exclusion', then dissolves into the live product shell.",
+    dir: "Full stop after 'sovereignly'. The product name arrives on a clean beat at 00:42 — never earlier."
+  },
+  {
+    n: 6, start: 53, end: 61,
+    act: "ACT II — MOMENT OF TRUTH",
+    tag: "ONBOARD",
+    title: "Onboard Any Workload",
+    hud: "ASSESS. VALIDATE. PROVE.",
+    vo: "Onboard any Kubernetes workload. Rescue imports deployment manifests, Helm charts, and live cluster objects.",
+    desc: "The onboarding wizard ingests a deployment manifest, a Helm chart and live cluster objects for an arbitrary regulated workload — nothing is hardcoded.",
+    dir: "Matter-of-fact product cadence. This is the shortest scene; keep it brisk."
+  },
+  {
+    n: 7, start: 61, end: 72,
+    act: "ACT II — MOMENT OF TRUTH",
+    tag: "DISCOVER",
+    title: "The Recovery Graph",
+    hud: "CLASSIFY EVERY DEPENDENCY",
+    vo: "It maps the recovery graph, classifies every dependency against sovereign policy, and uses AI to explain the hidden failure chains humans miss.",
+    desc: "The dependency graph resolves: local database and vault inside the boundary, public registry and external identity outside it. AI annotates the indirect image-pull chain.",
+    dir: "Emphasise 'explain'. AI describes the chain; it never decides the score."
+  },
+  {
+    n: 8, start: 72, end: 85,
+    act: "ACT II — MOMENT OF TRUTH",
+    tag: "ISOLATE",
+    title: "Controlled Isolation Test",
+    hud: "TESTING AN ISOLATED, PRODUCTION-LIKE REPLICA",
+    vo: "In an isolated replica, Rescue closes the boundary and attempts recovery using only approved local resources. The runtime was healthy. The rebuild was not.",
+    desc: "In a replica namespace the boundary closes and a rebuild is attempted. The kubelet reports ImagePullBackOff: the required digest exists only outside the boundary.",
+    dir: "Say 'isolated replica' clearly — judges must hear that production is never touched."
+  },
+  {
+    n: 9, start: 85, end: 96,
+    act: "ACT III — EVIDENCE-BACKED PROOF",
+    tag: "SCORE",
+    title: "Recovery 58 / Evidence 88",
+    hud: "A SCORE IS USEFUL. EVIDENCE MAKES IT TRUSTWORTHY.",
+    vo: "Deterministic rules calculate recoverability. Signed observations build evidence confidence. Every conclusion traces to what was tested, and why it failed.",
+    desc: "Two separate gauges settle: Recovery 58 (blocked) and Evidence Confidence 88. Signed cards EV-104 and EV-105 carry source, hash and timestamp.",
+    dir: "Hit 'deterministic' and 'signed'. The two scores are deliberately different numbers measuring different things."
+  },
+  {
+    n: 10, start: 96, end: 104,
+    act: "ACT III — EVIDENCE-BACKED PROOF",
+    tag: "EXPLAIN & REMEDIATE",
+    title: "AI Cites, Humans Approve",
+    hud: "EVIDENCE-CITED REMEDIATION",
+    vo: "AI cites the evidence and proposes a precise remediation. Humans approve every change before it is applied.",
+    desc: "The advisor cites EV-104 and EV-105, proposes mirroring the approved digest into the sovereign registry, and waits at an explicit human approval gate.",
+    dir: "'Humans approve every change' is a governance promise — deliver it slowly."
+  },
+  {
+    n: 11, start: 104, end: 112,
+    act: "ACT III — EVIDENCE-BACKED PROOF",
+    tag: "RETEST",
+    title: "Change The Dependency, Not The Test",
+    hud: "IDENTICAL SCENARIO. DIFFERENT OUTCOME.",
+    vo: "Change the dependency, not the test. This time, the application recovers entirely within the boundary.",
+    desc: "The identical exclusion scenario reruns unweakened. The digest resolves locally in 42 ms, pods are ready in 14.2 s, and the scores move 58 to 94 and 88 to 93.",
+    dir: "Quiet confidence. The proof is the rerun, not the number."
+  },
+  {
+    n: 12, start: 112, end: 120,
+    act: "ACT III — EVIDENCE-BACKED PROOF",
+    tag: "DECLARATION",
+    title: "Proven To Recover Sovereignly",
+    hud: "DEPLOYED SOVEREIGNLY. PROVEN TO RECOVER SOVEREIGNLY.",
+    vo: "True sovereignty is not where an application runs. It is what it can prove it will survive.",
+    desc: "The boundary seals as a complete self-contained system. Evidence package and recovery certificate export. Brand lockup holds to black.",
+    dir: "Final line, unhurried. Let the last two words breathe before the fade."
+  }
+];
+
+/* ---------------------------------------------------------------- palette */
+const INK      = "#070B16";
+const PANEL    = "#0F172A";
+const EDGE     = "#1E293B";
+const CYAN     = "#00F0FF";
+const GREEN    = "#00E599";
+const RED      = "#FF3366";
+const AMBER    = "#FFB800";
+const WHITE    = "#FFFFFF";
+const MUTED    = "#94A3B8";
+const SOFT     = "#64748B";
+
+const W = 1920, H = 1080;
+// The caption bar is a DOM overlay pinned near the bottom of the stage. Nothing
+// drawn on the canvas below this line is reliably readable, so every scene keeps
+// its content above it.
+const SAFE_BOTTOM = 900;
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+
+if (!ctx.roundRect) {
+  ctx.roundRect = function (x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    this.beginPath();
+    this.moveTo(x + rr, y);
+    this.arcTo(x + w, y, x + w, y + h, rr);
+    this.arcTo(x + w, y + h, x, y + h, rr);
+    this.arcTo(x, y + h, x, y, rr);
+    this.arcTo(x, y, x + w, y, rr);
+    this.closePath();
+    return this;
+  };
+}
+
+/* ---------------------------------------------------------------- helpers */
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const easeOut = t => 1 - Math.pow(1 - clamp01(t), 3);
+const easeInOut = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+function text(str, x, y, { size = 24, bold = false, color = WHITE, align = "center", mono = false, alpha = 1, italic = false } = {}) {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  const family = mono ? "Consolas, 'Courier New', monospace" : "'Segoe UI', Aptos, Calibri, sans-serif";
+  ctx.font = `${italic ? "italic " : ""}${bold ? "bold " : ""}${size}px ${family}`;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = "middle";
+  ctx.fillText(str, x, y);
+  ctx.restore();
+}
+
+function panel(x, y, w, h, stroke = EDGE, { fill = PANEL, width = 2, glow = 0, radius = 16, alpha = 1 } = {}) {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, radius);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (glow) { ctx.shadowColor = stroke; ctx.shadowBlur = glow; }
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = width;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function glowLine(x1, y1, x2, y2, color, { width = 3, dash = null, glow = 14, alpha = 1 } = {}) {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  if (dash) ctx.setLineDash(dash);
+  ctx.shadowColor = color;
+  ctx.shadowBlur = glow;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function arc(x1, y1, x2, y2, lift, color, { width = 4, alpha = 1, dash = null, glow = 18 } = {}) {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  if (dash) ctx.setLineDash(dash);
+  ctx.shadowColor = color;
+  ctx.shadowBlur = glow;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 - lift, x2, y2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function ring(cx, cy, r, color, { width = 4, alpha = 1, glow = 26, dash = null } = {}) {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  if (dash) ctx.setLineDash(dash);
+  ctx.shadowColor = color;
+  ctx.shadowBlur = glow;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// A deterministic star field. Seeded so every render of the same timestamp
+// produces an identical frame -- frame capture and validation depend on that.
+const STARS = (() => {
+  let seed = 20260902;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  return Array.from({ length: 220 }, () => ({
+    x: rnd() * W,
+    y: rnd() * H,
+    r: 0.6 + rnd() * 1.5,
+    depth: 0.25 + rnd() * 0.75,
+    phase: rnd() * Math.PI * 2,
+  }));
+})();
+
+function backdrop(alpha = 1) {
+  ctx.fillStyle = INK;
+  ctx.fillRect(0, 0, W, H);
+
+  // Slow aurora wash. Two counter-drifting pools of colour stop the frame from
+  // reading as a flat black rectangle with a diagram pasted on it.
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = 0.55 * alpha;
+  const driftA = ctx.createRadialGradient(
+    W * 0.26 + Math.sin(t * 0.09) * 130, H * 0.32 + Math.cos(t * 0.07) * 90, 60,
+    W * 0.26, H * 0.32, 860);
+  driftA.addColorStop(0, "rgba(34,211,238,0.20)");
+  driftA.addColorStop(0.45, "rgba(34,211,238,0.06)");
+  driftA.addColorStop(1, "rgba(34,211,238,0)");
+  ctx.fillStyle = driftA;
+  ctx.fillRect(0, 0, W, H);
+  const driftB = ctx.createRadialGradient(
+    W * 0.78 - Math.sin(t * 0.06) * 150, H * 0.66 - Math.cos(t * 0.08) * 80, 60,
+    W * 0.78, H * 0.66, 900);
+  driftB.addColorStop(0, "rgba(129,90,220,0.18)");
+  driftB.addColorStop(0.45, "rgba(129,90,220,0.05)");
+  driftB.addColorStop(1, "rgba(129,90,220,0)");
+  ctx.fillStyle = driftB;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  // Parallax star field with a gentle twinkle.
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  for (const s of STARS) {
+    const drift = (s.x + t * 7 * s.depth) % W;
+    const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.4 + s.phase));
+    ctx.globalAlpha = alpha * 0.5 * s.depth * tw;
+    ctx.fillStyle = "#CBD5E1";
+    ctx.beginPath();
+    ctx.arc(drift, s.y, s.r * s.depth, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Perspective grid, brighter than before so the frame has structure.
+  ctx.save();
+  ctx.globalAlpha = 0.42 * alpha;
+  ctx.strokeStyle = "rgba(51,72,110,0.7)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += 80) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  ctx.restore();
+
+  // A horizon glow anchors the composition and lifts the lower third.
+  ctx.save();
+  ctx.globalAlpha = 0.5 * alpha;
+  const horizon = ctx.createLinearGradient(0, H * 0.72, 0, H);
+  horizon.addColorStop(0, "rgba(12,24,48,0)");
+  horizon.addColorStop(1, "rgba(24,52,96,0.55)");
+  ctx.fillStyle = horizon;
+  ctx.fillRect(0, H * 0.72, W, H * 0.28);
+  ctx.restore();
+
+  // A softer vignette than before. The old one crushed the edges to near-black,
+  // which made every scene read as a small object floating in a void.
+  const vig = ctx.createRadialGradient(W / 2, H / 2, 420, W / 2, H / 2, 1180);
+  vig.addColorStop(0, "rgba(7,11,22,0)");
+  vig.addColorStop(1, "rgba(2,4,9,0.72)");
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function fadeToBlack(amount) {
+  if (amount <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = clamp01(amount);
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+function statusRows(x, y, w, rows, rowH = 70) {
+  rows.forEach((r, i) => {
+    const ry = y + i * rowH;
+    ctx.save();
+    ctx.globalAlpha = r.alpha ?? 1;
+    ctx.beginPath();
+    ctx.roundRect(x, ry, w, rowH - 12, 8);
+    ctx.fillStyle = "rgba(15,23,42,0.9)";
+    ctx.fill();
+    ctx.shadowColor = r.color;
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = r.color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+    text(r.label, x + 26, ry + (rowH - 12) / 2, { size: 28, color: MUTED, align: "left", alpha: r.alpha ?? 1 });
+    text(r.value, x + w - 26, ry + (rowH - 12) / 2, { size: 28, bold: true, color: r.color, align: "right", alpha: r.alpha ?? 1 });
+  });
+}
+
+/* ---------------------------------------------------- scene 1: cold open */
+const NATION_A = { x: 520, y: 470, name: "ALTHERIA" };
+const NATION_B = { x: 1400, y: 470, name: "VERENSK" };
+
+function drawNation(node, color, alpha, label) {
+  ring(node.x, node.y, 176, color, { width: 3, alpha: alpha * 0.4, glow: 40 });
+  ring(node.x, node.y, 150, color, { width: 3, alpha: alpha * 0.6, glow: 34 });
+  panel(node.x - 124, node.y - 64, 248, 128, color, { glow: 26, radius: 16, alpha });
+  text(node.name, node.x, node.y - 16, { size: 34, bold: true, color: WHITE, alpha });
+  text(label, node.x, node.y + 26, { size: 20, color, alpha });
+}
+
+function scene1(p) {
+  // 0.00-0.20 pure darkness, then a slow reveal.
+  const reveal = easeOut(clamp01((p - 0.18) / 0.42));
+  backdrop(reveal);
+  if (reveal <= 0.01) { fadeToBlack(1); return; }
+
+  const flicker = p > 0.78 ? (Math.sin(p * 90) > 0.2 ? 0.45 : 1) : 1;
+
+  // global infrastructure routes
+  arc(NATION_A.x, NATION_A.y, NATION_B.x, NATION_B.y, 210, CYAN, { width: 5, alpha: reveal * flicker });
+  arc(NATION_A.x, NATION_A.y, NATION_B.x, NATION_B.y, -170, CYAN, { width: 3, alpha: reveal * 0.65 * flicker });
+  arc(NATION_A.x, NATION_A.y, NATION_B.x, NATION_B.y, 40, CYAN, { width: 2, alpha: reveal * 0.4 * flicker });
+
+  drawNation(NATION_A, CYAN, reveal, "SOVEREIGN REGION");
+  drawNation(NATION_B, CYAN, reveal, "SOVEREIGN REGION");
+
+  text("GLOBAL INFRASTRUCTURE ROUTES  ·  NOMINAL", W / 2, 210, { size: 22, bold: true, color: CYAN, alpha: reveal * 0.9 });
+  text("Data residency was the measure. Location was the proof.", W / 2, 800, { size: 24, color: MUTED, alpha: reveal * 0.85, italic: true });
+
+  fadeToBlack(1 - easeOut(clamp01(p / 0.18)));
+}
+
+/* --------------------------------------------- scene 2: global collapse */
+function scene2(p) {
+  backdrop(1);
+  const sever = easeOut(clamp01(p / 0.30));
+  const dark = clamp01((p - 0.30) / 0.35);
+  const iso = clamp01((p - 0.62) / 0.30);
+
+  // routes break apart
+  const gap = 60 + sever * 300;
+  arc(NATION_A.x, NATION_A.y, NATION_A.x + 300 - gap * 0.2, NATION_A.y - 150, 120, RED, { width: 4, alpha: 0.85, dash: [14, 12] });
+  arc(NATION_B.x, NATION_B.y, NATION_B.x - 300 + gap * 0.2, NATION_B.y - 150, 120, RED, { width: 4, alpha: 0.85, dash: [14, 12] });
+  arc(NATION_A.x, NATION_A.y, NATION_B.x, NATION_B.y, 210, CYAN, { width: 5, alpha: (1 - sever) * 0.8 });
+
+  drawNation(NATION_A, sever > 0.5 ? RED : AMBER, 1, "ROUTES SEVERED");
+  drawNation(NATION_B, sever > 0.5 ? RED : AMBER, 1, "UNREACHABLE");
+
+  text("INTERNATIONAL ROUTES LOST", W / 2, 210, { size: 30, bold: true, color: RED, alpha: sever });
+
+  // distant infrastructure losing power
+  const sites = ["SITE 01", "SITE 02", "SITE 03", "SITE 04", "SITE 05"];
+  sites.forEach((s, i) => {
+    const x = 360 + i * 300;
+    const y = 700;
+    const off = dark > (i + 1) / (sites.length + 1);
+    panel(x - 110, y - 44, 220, 88, off ? EDGE : GREEN, { fill: off ? "#0A0E1A" : PANEL, radius: 10, glow: off ? 0 : 14 });
+    text(s, x, y - 12, { size: 20, bold: true, color: off ? SOFT : WHITE });
+    text(off ? "POWER LOST" : "ONLINE", x, y + 18, { size: 19, color: off ? RED : GREEN });
+  });
+
+  if (iso > 0) {
+    panel(W / 2 - 470, 810, 940, 84, CYAN, { glow: 28, alpha: iso, radius: 12 });
+    text("SECURE DATA CENTER — ISOLATION MODE ENGAGED", W / 2, 840, { size: 24, bold: true, color: CYAN, alpha: iso });
+    text("External connectivity withdrawn. Operating on sovereign resources only.", W / 2, 872, { size: 21, color: MUTED, alpha: iso });
+  }
+}
+
+/* ------------------------------------------ scene 3: green posture panel */
+// Radius and centre are tuned so the posture panel sits wholly inside the ring
+// and the ring itself clears the caption safe area.
+const BOUNDARY = { cx: W / 2, cy: 540, r: 340 };
+
+function boundaryScene(alpha, boundaryColor) {
+  const { cx, cy, r } = BOUNDARY;
+  ring(cx, cy, r, boundaryColor, { width: 5, alpha: alpha * 0.9, glow: 40 });
+  ring(cx, cy, r + 28, boundaryColor, { width: 1.5, alpha: alpha * 0.35, glow: 20, dash: [18, 16] });
+  text("PROTECTED NATIONAL BOUNDARY", cx, cy - r - 42, { size: 20, bold: true, color: boundaryColor, alpha });
+  return { cx, cy, r };
+}
+
+function scene3(p) {
+  backdrop(1);
+  const { cx, cy } = boundaryScene(easeOut(clamp01(p / 0.3)), GREEN);
+
+  panel(cx - 290, cy - 165, 580, 320, GREEN, { glow: 26, radius: 18 });
+  text("SOVEREIGNTY POSTURE", cx, cy - 128, { size: 23, bold: true, color: GREEN });
+
+  const rows = [
+    { label: "Application",         value: "Healthy",    color: GREEN },
+    { label: "Data residency",      value: "Compliant",  color: GREEN },
+    { label: "Network",             value: "Restricted", color: GREEN },
+    { label: "Sovereignty posture", value: "Green",      color: GREEN }
+  ].map((r, i) => ({ ...r, alpha: easeOut(clamp01((p - 0.18 - i * 0.12) / 0.2)) }));
+
+  statusRows(cx - 255, cy - 92, 510, rows, 60);
+  text("No alarms. No findings. Nothing to escalate.", cx, cy + 218, { size: 22, color: MUTED, italic: true, alpha: easeOut(clamp01((p - 0.7) / 0.25)) });
+}
+
+/* ------------------------------------- scene 4: the failed recovery calls */
+function scene4(p) {
+  backdrop(1);
+  const fracture = clamp01((p - 0.55) / 0.4);
+  const { cx, cy, r } = boundaryScene(1, fracture > 0.4 ? RED : AMBER);
+
+  panel(cx - 290, cy - 165, 580, 320, fracture > 0.4 ? RED : GREEN, { glow: 26, radius: 18 });
+  text(fracture > 0.4 ? "SOVEREIGNTY POSTURE — FRACTURED" : "SOVEREIGNTY POSTURE", cx, cy - 128, { size: 23, bold: true, color: fracture > 0.4 ? RED : GREEN });
+
+  // Rows fail before the header declares the posture fractured, so the summary
+  // never contradicts the detail underneath it.
+  const rows = [
+    { label: "Application",         value: fracture > 0.25 ? "Cannot rebuild" : "Healthy",    color: fracture > 0.25 ? RED : GREEN },
+    { label: "Data residency",      value: "Compliant",                                       color: GREEN },
+    { label: "Network",             value: "Restricted",                                      color: GREEN },
+    { label: "Sovereignty posture", value: fracture > 0.5 ? "Unproven" : "Green",             color: fracture > 0.5 ? RED : GREEN }
+  ];
+  statusRows(cx - 255, cy - 92, 510, rows, 60);
+
+  // three outbound requests
+  const reqs = [
+    { label: "EXTERNAL IMAGE",    x: 1660, y: 250, at: 0.10 },
+    { label: "EXTERNAL IDENTITY", x: 1660, y: 540, at: 0.28 },
+    { label: "EXTERNAL OPERATOR", x: 1660, y: 830, at: 0.46 }
+  ];
+  reqs.forEach(q => {
+    const on = clamp01((p - q.at) / 0.14);
+    if (on <= 0) return;
+    const failed = p > q.at + 0.16;
+    glowLine(cx + r, cy, cx + r + (q.x - 200 - (cx + r)) * easeOut(on), cy + (q.y - cy) * easeOut(on),
+      failed ? RED : AMBER, { width: 3, dash: [12, 10], alpha: 0.9 });
+    panel(q.x - 200, q.y - 52, 400, 104, failed ? RED : AMBER, { radius: 12, glow: 16, alpha: on });
+    text(q.label, q.x, q.y - 14, { size: 20, bold: true, color: WHITE, alpha: on });
+    text(failed ? "REQUEST FAILED" : "REQUESTING…", q.x, q.y + 18, { size: 20, bold: true, color: failed ? RED : AMBER, alpha: on });
+  });
+
+  text("RECOVERY ATTEMPT IN PROGRESS", 150, 250, { size: 24, bold: true, color: fracture > 0.4 ? RED : AMBER, align: "left" });
+  text("Rebuild requires resources that live outside the boundary.", 150, 292, { size: 21, color: MUTED, align: "left" });
+}
+
+/* ----------------------------------------------- scene 5: title + reveal */
+function scene5(p) {
+  backdrop(p > 0.62 ? 1 : 0.6);
+  const titleIn = easeOut(clamp01(p / 0.22));
+  const titleOut = clamp01((p - 0.58) / 0.18);
+
+  if (titleOut < 1) {
+    const a = 1 - titleOut;
+    text("SOVEREIGN RESCUE", W / 2, 480, { size: 92, bold: true, color: WHITE, alpha: titleIn * a });
+    text("Evidence-backed recovery assurance under exclusion.", W / 2, 580, { size: 32, color: CYAN, alpha: titleIn * a });
+    text("RECOVERY EVIDENCE FOR SOVEREIGN CONTINUITY UNDER EXCLUSION", W / 2, 660, { size: 21, color: MUTED, alpha: titleIn * a * 0.9 });
+  }
+
+  if (titleOut > 0) {
+    const a = easeOut(titleOut);
+    panel(240, 200, 1440, 700, CYAN, { glow: 22, alpha: a });
+    text("SOVEREIGN RESCUE  ·  RECOVERY ASSURANCE PLATFORM", 290, 252, { size: 20, bold: true, color: CYAN, align: "left", alpha: a });
+    const tabs = ["Workloads", "Dependency Map", "Recovery Validation", "Evidence Center", "AI Rescue", "Executive Report"];
+    tabs.forEach((t, i) => {
+      const x = 290 + i * 228;
+      panel(x, 300, 208, 64, i === 0 ? CYAN : EDGE, { radius: 10, alpha: a });
+      text(t, x + 104, 332, { size: 20, bold: i === 0, color: i === 0 ? CYAN : MUTED, alpha: a });
+    });
+    text("ONBOARD → DISCOVER → ISOLATE → TEST → SCORE → EXPLAIN → REMEDIATE → RETEST → PROVE",
+      W / 2, 560, { size: 26, bold: true, color: WHITE, alpha: a });
+    text("A closed assurance loop for any regulated Kubernetes workload.", W / 2, 630, { size: 22, color: MUTED, alpha: a });
+  }
+}
+
+/* ---------------------------------------------------- scene 6: onboarding */
+function scene6(p) {
+  backdrop(1);
+  panel(300, 190, 1320, 700, CYAN, { glow: 18 });
+  text("ADD WORKLOAD — SOVEREIGN ONBOARDING", 350, 244, { size: 24, bold: true, color: CYAN, align: "left" });
+
+  const steps = [
+    ["1  Select cluster", "aks-sovereign-demo"],
+    ["2  Choose namespace", "regulated-workloads"],
+    ["3  Import workload", "Deployment YAML · Helm chart · Git · Cluster objects"],
+    ["4  Discover dependencies", "Services · Images · Storage · Secrets · RBAC · Egress"],
+    ["5  Generate scorecard", "Sovereign baseline recorded"]
+  ];
+  steps.forEach((s, i) => {
+    const done = p > (i + 0.4) / steps.length;
+    const y = 330 + i * 112;
+    panel(360, y, 1200, 92, done ? GREEN : EDGE, { radius: 12, glow: done ? 14 : 0 });
+    text(s[0], 396, y + 34, { size: 22, bold: true, color: done ? GREEN : MUTED, align: "left" });
+    text(s[1], 396, y + 66, { size: 21, color: done ? WHITE : SOFT, align: "left" });
+    text(done ? "COMPLETE" : "PENDING", 1520, y + 46, { size: 20, bold: true, color: done ? GREEN : SOFT, align: "right" });
+  });
+}
+
+/* ------------------------------------------------ scene 7: recovery graph */
+function scene7(p) {
+  backdrop(1);
+
+  // A rectangular container is used here rather than a ring: the sovereign nodes
+  // are wide cards, and a circle large enough to truly enclose them would run off
+  // the frame. The boundary must visibly contain what it claims to contain.
+  const bx = 200, by = 230, bw = 1020, bh = 470;
+  ctx.save();
+  ctx.setLineDash([16, 14]);
+  ctx.strokeStyle = GREEN;
+  ctx.lineWidth = 3;
+  ctx.globalAlpha = 0.6;
+  ctx.shadowColor = GREEN;
+  ctx.shadowBlur = 24;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh, 24);
+  ctx.stroke();
+  ctx.restore();
+  text("SOVEREIGN BOUNDARY", bx + bw / 2, by - 30, { size: 21, bold: true, color: GREEN });
+
+  const inside = [
+    { x: 710, y: 350, label: "Regulated Workload", kind: "APPLICATION" },
+    { x: 400, y: 580, label: "Local Database", kind: "SOVEREIGN" },
+    { x: 1020, y: 580, label: "Local Vault", kind: "SOVEREIGN" }
+  ];
+  const outside = [
+    { x: 1600, y: 300, label: "Public Registry", kind: "EXTERNAL", crit: true },
+    { x: 1600, y: 470, label: "External Identity", kind: "EXTERNAL" },
+    { x: 1600, y: 640, label: "Remote Operator", kind: "EXTERNAL" }
+  ];
+
+  inside.slice(1).forEach((n, i) => {
+    if (p > 0.12 + i * 0.08) glowLine(inside[0].x, inside[0].y + 48, n.x, n.y - 48, GREEN, { width: 3 });
+  });
+  outside.forEach((n, i) => {
+    if (p > 0.3 + i * 0.1) glowLine(inside[0].x + 145, inside[0].y, n.x - 145, n.y, RED, { width: 3, dash: [12, 10] });
+  });
+
+  [...inside, ...outside].forEach(n => {
+    const col = n.kind === "EXTERNAL" ? RED : (n.kind === "APPLICATION" ? CYAN : GREEN);
+    panel(n.x - 145, n.y - 44, 290, 88, col, { radius: 12, glow: n.crit && p > 0.6 ? 30 : 14 });
+    text(n.label, n.x, n.y - 11, { size: 20, bold: true, color: WHITE });
+    text(n.kind, n.x, n.y + 19, { size: 19, color: col });
+  });
+
+  if (p > 0.6) {
+    const a = easeOut((p - 0.6) / 0.3);
+    panel(200, 760, 1440, 100, AMBER, { radius: 12, glow: 18, alpha: a });
+    text("AI ADVISOR — HIDDEN FAILURE CHAIN", 920, 792, { size: 21, bold: true, color: AMBER, alpha: a });
+    text("Rebuild path depends on a digest held only in the public registry. Explanation only — scoring is rule-based.",
+      920, 828, { size: 21, color: WHITE, alpha: a });
+  }
+}
+
+/* -------------------------------------------- scene 8: isolation + failure */
+function scene8(p) {
+  backdrop(1);
+  const closed = p > 0.22;
+  const failed = p > 0.5;
+
+  panel(200, 150, 1520, 96, closed ? RED : AMBER, { fill: closed ? "rgba(255,51,102,0.12)" : "rgba(255,184,0,0.10)", radius: 12, width: 3 });
+  text(closed ? "BOUNDARY CLOSED — ISOLATED REPLICA NAMESPACE" : "PREPARING ISOLATED REPLICA…",
+    W / 2, 198, { size: 30, bold: true, color: closed ? RED : AMBER });
+
+  panel(300, 290, 1320, 480, failed ? RED : EDGE, { glow: failed ? 26 : 0 });
+  text("RECOVERY ATTEMPT — REBUILD FROM APPROVED LOCAL RESOURCES ONLY", 960, 340, { size: 22, bold: true, color: MUTED });
+
+  const log = [
+    ["t+0.0s", "Baseline health verified — 3/3 replicas ready", GREEN, 0.06],
+    ["t+1.2s", "External egress withdrawn (replica only)", AMBER, 0.20],
+    ["t+2.4s", "Pods terminated, redeployment requested", MUTED, 0.32],
+    ["t+4.1s", "kubelet: pulling image from external registry", AMBER, 0.44],
+    ["t+8.7s", "Failed to pull image — i/o timeout", RED, 0.58],
+    ["t+12.0s", "Status: ImagePullBackOff — 0 local copies", RED, 0.70],
+    ["t+30.0s", "Recovery objective NOT achieved (RTO 30s)", RED, 0.84]
+  ];
+  log.forEach((l, i) => {
+    if (p < l[3]) return;
+    const y = 400 + i * 54;
+    text(l[0], 360, y, { size: 20, mono: true, color: SOFT, align: "left" });
+    text(l[1], 510, y, { size: 21, mono: true, color: l[2], align: "left" });
+  });
+
+  text("Production is never touched. The exercise is reversible and image state is restored on completion.",
+    960, 830, { size: 21, color: MUTED, italic: true });
+}
+
+/* ----------------------------------------------- scene 9: scores/evidence */
+function gauge(cx, cy, r, value, color, label, caption, prog) {
+  const shown = Math.round(value * easeOut(prog));
+  ring(cx, cy, r, "rgba(148,163,184,0.18)", { width: 16, glow: 0 });
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 26;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 16;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (shown / 100));
+  ctx.stroke();
+  ctx.restore();
+  text(String(shown), cx, cy - 6, { size: 92, bold: true, color: WHITE });
+  text("/ 100", cx, cy + 58, { size: 22, color: MUTED });
+  text(label, cx, cy - r - 54, { size: 22, bold: true, color });
+  text(caption, cx, cy + r + 52, { size: 21, color: MUTED });
+}
+
+function scene9(p) {
+  backdrop(1);
+  gauge(500, 500, 165, 58, RED, "RECOVERY READINESS", "Rule-based · BLOCKED", clamp01(p / 0.4));
+  gauge(960, 500, 165, 88, CYAN, "EVIDENCE CONFIDENCE", "Signed observations · HIGH", clamp01((p - 0.12) / 0.4));
+
+  panel(1290, 250, 480, 600, EDGE, { radius: 16 });
+  text("SIGNED EVIDENCE LEDGER", 1530, 296, { size: 21, bold: true, color: WHITE });
+
+  // Cards land in the first half of the scene so the ledger reads as a full
+  // panel for most of its screen time rather than filling up at the very end.
+  const cards = [
+    ["EV-104", "External registry access denied", "Source: kubelet event · 100%", 0.18],
+    ["EV-105", "Required digest unavailable locally", "Source: local store audit · 100%", 0.30],
+    ["EV-106", "Local identity probe passed", "Source: auth probe · 100%", 0.42],
+    ["EV-107", "Endpoint recovery probe failed", "Source: HTTP probe · 100%", 0.54]
+  ];
+  cards.forEach((c, i) => {
+    if (p < c[3]) return;
+    const y = 336 + i * 124;
+    const col = c[0] === "EV-106" ? GREEN : RED;
+    panel(1320, y, 420, 106, col, { radius: 10, glow: 12 });
+    text(c[0], 1346, y + 28, { size: 21, bold: true, mono: true, color: col, align: "left" });
+    text(c[1], 1346, y + 60, { size: 20, color: WHITE, align: "left" });
+    text(c[2], 1346, y + 86, { size: 18, color: MUTED, align: "left" });
+  });
+
+  text("Rules decide status. Evidence proves it. AI explains it. Humans approve it.",
+    730, 830, { size: 22, bold: true, color: CYAN });
+}
+
+/* ------------------------------------------ scene 10: remediation + gate */
+function scene10(p) {
+  backdrop(1);
+  panel(250, 200, 1420, 660, AMBER, { glow: 20 });
+  text("AI RECOVERY ADVISOR — EVIDENCE-CITED REMEDIATION", 300, 252, { size: 24, bold: true, color: AMBER, align: "left" });
+
+  // The advisor fills early; the back half of the scene belongs to the approval
+  // gate, which is the point of the beat.
+  const lines = [
+    ["Root cause", "The exact approved digest exists only outside the sovereign boundary.", 0.05],
+    ["Evidence cited", "EV-104 · EV-105 · EV-107", 0.13],
+    ["Action 1", "Mirror the approved digest into the sovereign registry.", 0.21],
+    ["Action 2", "Update the deployment manifest to the sovereign reference.", 0.29],
+    ["Action 3", "Verify the signature, then rerun the identical scenario.", 0.37],
+    ["Expected risk reduction", "Rebuild independence and artifact locality restored.", 0.45]
+  ];
+  lines.forEach((l, i) => {
+    if (p < l[2]) return;
+    const y = 326 + i * 74;
+    text(l[0], 300, y, { size: 21, bold: true, color: i === 1 ? CYAN : MUTED, align: "left" });
+    text(l[1], 650, y, { size: 21, color: WHITE, align: "left" });
+  });
+
+  if (p > 0.58) {
+    const a = easeOut((p - 0.58) / 0.22);
+    panel(300, 752, 1320, 80, GREEN, { fill: "rgba(0,229,153,0.14)", radius: 12, glow: 18, alpha: a });
+    text("HUMAN OPERATOR APPROVED", 340, 792, { size: 23, bold: true, color: GREEN, align: "left", alpha: a });
+    text("No autonomous production change. Approval is mandatory.", 1580, 792, { size: 21, color: MUTED, align: "right", alpha: a });
+  }
+}
+
+/* ------------------------------------------------- scene 11: retest proof */
+function scene11(p) {
+  backdrop(1);
+  panel(300, 220, 1320, 660, GREEN, { glow: 26 });
+  text("IDENTICAL SCENARIO RERUN — EXTERNAL BOUNDARY CLOSURE", 960, 284, { size: 28, bold: true, color: GREEN });
+  text("Scenario unchanged. Dependency changed.", 960, 330, { size: 20, color: MUTED, italic: true });
+
+  const rows = [
+    ["Digest resolved from sovereign registry", "42 ms", 0.10],
+    ["Local identity verified", "PASS", 0.24],
+    ["Pods ready", "14.2 s", 0.38],
+    ["Endpoint probe", "HTTP 200 OK", 0.50],
+    ["Recovery objective (RTO 30 s)", "ACHIEVED", 0.62]
+  ];
+  rows.forEach((r, i) => {
+    if (p < r[2]) return;
+    const y = 392 + i * 70;
+    panel(360, y, 1200, 58, GREEN, { fill: "rgba(0,229,153,0.08)", radius: 8, width: 1.2, glow: 0 });
+    text(r[0], 392, y + 29, { size: 20, color: WHITE, align: "left" });
+    text(r[1], 1528, y + 29, { size: 20, bold: true, mono: true, color: GREEN, align: "right" });
+  });
+
+  const a = clamp01((p - 0.6) / 0.35);
+  if (a > 0) {
+    const rec = Math.round(58 + (94 - 58) * easeOut(a));
+    const ev = Math.round(88 + (93 - 88) * easeOut(a));
+    text(`RECOVERY  58 → ${rec}`, 700, 800, { size: 30, bold: true, color: GREEN, alpha: a });
+    text(`EVIDENCE  88 → ${ev}`, 1240, 800, { size: 30, bold: true, color: CYAN, alpha: a });
+    text("Status: RECOVERY OBSERVED — proven within the sovereign boundary", 960, 852, { size: 20, color: MUTED, alpha: a });
+  }
+}
+
+/* -------------------------------------------------- scene 12: declaration */
+function scene12(p) {
+  backdrop(1);
+  const seal = easeOut(clamp01(p / 0.45));
+  const cx = W / 2, cy = 460;
+  ring(cx, cy, 280 - seal * 40, GREEN, { width: 6, alpha: seal, glow: 48 });
+  panel(cx - 210, cy - 90, 420, 180, GREEN, { radius: 16, glow: 22, alpha: seal });
+  text("SOVEREIGN WORKLOAD", cx, cy - 34, { size: 24, bold: true, color: WHITE, alpha: seal });
+  text("RECOVERY OBSERVED", cx, cy + 6, { size: 20, bold: true, color: GREEN, alpha: seal });
+  text("Evidence package · Certificate ready", cx, cy + 46, { size: 20, color: MUTED, alpha: seal });
+
+  const a = easeOut(clamp01((p - 0.35) / 0.4));
+  text("SOVEREIGN RESCUE", cx, 790, { size: 46, bold: true, color: WHITE, alpha: a });
+  text("Deployed sovereignly. Proven to recover sovereignly.", cx, 852, { size: 26, color: CYAN, alpha: a });
+
+  fadeToBlack(clamp01((p - 0.9) / 0.1));
+}
+
+const RENDERERS = { 1: scene1, 2: scene2, 3: scene3, 4: scene4, 5: scene5, 6: scene6,
+                    7: scene7, 8: scene8, 9: scene9, 10: scene10, 11: scene11, 12: scene12 };
+
+/* ------------------------------------------------------- playback engine */
+let t = 0;
+let playing = false;
+let lastFrame = performance.now();
+let presenterMode = false;
+let soundOn = true;
+let spokenScene = -1;
+let audioCtx = null;
+
+const scrub = document.getElementById("scrub");
+const scrubTime = document.getElementById("scrubTime");
+const hudPill = document.getElementById("hudPill");
+const hudLine = document.getElementById("hudLine");
+const hudTc = document.getElementById("hudTc");
+const ccBox = document.getElementById("ccBox");
+const ccLayer = document.getElementById("ccLayer");
+const chkCC = document.getElementById("chkCC");
+const prompterBody = document.getElementById("prompterBody");
+const prompterDir = document.getElementById("prompterDir");
+const actNote = document.getElementById("actNote");
+const btnPlay = document.getElementById("btnPlay");
+const btnPlayTop = document.getElementById("btnPlayTop");
+
+function sceneAt(time) {
+  return SCENES.find(s => time >= s.start && time < s.end) || SCENES[SCENES.length - 1];
+}
+
+function tc(sec) {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  const cs = Math.floor((sec % 1) * 100);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(cs).padStart(2, "0")}`;
+}
+const mmss = sec => tc(sec).slice(0, 5);
+
+function initAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+
+function cue(kind) {
+  if (!soundOn || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const make = (type, f0, f1, dur, gain) => {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, now);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), now + dur);
+    g.gain.setValueAtTime(gain, now);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(now); o.stop(now + dur + 0.02);
+  };
+  if (kind === "sever")   make("sawtooth", 160, 34, 0.45, 0.16);
+  if (kind === "settle")  make("sine", 220, 140, 0.5, 0.10);
+  if (kind === "fail")    make("square", 120, 60, 0.4, 0.09);
+  if (kind === "reveal")  make("triangle", 300, 900, 0.6, 0.10);
+  if (kind === "ping")    make("sine", 880, 1760, 0.25, 0.11);
+  if (kind === "resolve") [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+    const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    o.type = "triangle"; o.frequency.setValueAtTime(f, now + i * 0.09);
+    g.gain.setValueAtTime(0.085, now + i * 0.09);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.95);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(now + i * 0.09); o.stop(now + 1.0);
+  });
+}
+
+const SCENE_CUE = { 1: "reveal", 2: "sever", 3: "settle", 4: "fail", 5: "reveal",
+                    6: "ping", 7: "ping", 8: "fail", 9: "ping", 10: "settle", 11: "resolve", 12: "resolve" };
+
+function speak(line) {
+  if (presenterMode || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(line);
+  u.rate = 0.95;
+  u.pitch = 0.92;
+  window.speechSynthesis.speak(u);
+}
+
+function syncUI(sc) {
+  scrub.value = t;
+  scrubTime.textContent = `${mmss(t)} / 02:00`;
+  hudTc.textContent = `${tc(t)} / 02:00.00`;
+  hudPill.textContent = `SCENE ${String(sc.n).padStart(2, "0")} · ${sc.tag}`;
+  hudLine.textContent = sc.hud;
+  ccBox.textContent = sc.vo;
+  ccLayer.style.display = chkCC.checked ? "block" : "none";
+  // The HUD is suppressed over the opening darkness, the full-screen title card
+  // and the closing brand lockup, so none of them competes with a second set of
+  // on-screen text.
+  const overTitleCard = sc.n === 5 && t < 48.8;
+  const overLockup = sc.n === 12 && t > 114.5;
+  document.getElementById("hud").style.opacity =
+    (sc.n === 1 && t < 2.2) || overTitleCard || overLockup ? "0" : "1";
+
+  prompterBody.textContent = `[${mmss(sc.start)}–${mmss(sc.end)}] ${sc.vo}`;
+  prompterDir.textContent = `Direction: ${sc.dir}`;
+  actNote.textContent = `${sc.act} · Scene ${sc.n} of 12 — ${sc.title}`;
+
+  document.querySelectorAll(".chip").forEach((c, i) => c.classList.toggle("on", i === sc.n - 1));
+  document.querySelectorAll(".card").forEach((c, i) => c.classList.toggle("on", i === sc.n - 1));
+}
+
+function frame(now) {
+  if (playing) {
+    t += (now - lastFrame) / 1000;
+    if (t >= 120) { t = 120; stop(); }
+  }
+  lastFrame = now;
+
+  const sc = sceneAt(t);
+  const p = clamp01((t - sc.start) / (sc.end - sc.start));
+  RENDERERS[sc.n](p);
+  syncUI(sc);
+
+  if (playing && sc.n !== spokenScene) {
+    spokenScene = sc.n;
+    speak(sc.vo);
+    cue(SCENE_CUE[sc.n]);
+  }
+  requestAnimationFrame(frame);
+}
+
+function start() {
+  initAudio();
+  if (t >= 120) t = 0;
+  playing = true;
+  lastFrame = performance.now();
+  btnPlay.textContent = "Pause";
+  btnPlayTop.textContent = "Pause";
+  const sc = sceneAt(t);
+  if (sc.n !== spokenScene) { spokenScene = sc.n; speak(sc.vo); cue(SCENE_CUE[sc.n]); }
+}
+
+function stop() {
+  playing = false;
+  btnPlay.textContent = "Play";
+  btnPlayTop.textContent = "Play 02:00";
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+}
+
+function seek(to) {
+  t = Math.max(0, Math.min(120, to));
+  spokenScene = -1;
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+}
+
+btnPlay.addEventListener("click", () => (playing ? stop() : start()));
+btnPlayTop.addEventListener("click", () => (playing ? stop() : start()));
+document.getElementById("btnReset").addEventListener("click", () => { seek(0); start(); });
+document.getElementById("btnBack").addEventListener("click", () => seek(t - 5));
+document.getElementById("btnFwd").addEventListener("click", () => seek(t + 5));
+scrub.addEventListener("input", e => seek(parseFloat(e.target.value)));
+
+document.getElementById("btnPresenter").addEventListener("click", e => {
+  presenterMode = !presenterMode;
+  e.target.textContent = `Presenter mode: ${presenterMode ? "ON" : "OFF"}`;
+  if (presenterMode && window.speechSynthesis) window.speechSynthesis.cancel();
+});
+
+document.getElementById("btnSound").addEventListener("click", e => {
+  soundOn = !soundOn;
+  e.target.textContent = `Sound: ${soundOn ? "ON" : "MUTED"}`;
+});
+
+document.getElementById("btnFull").addEventListener("click", () => {
+  const vp = document.getElementById("viewport");
+  if (!document.fullscreenElement) vp.requestFullscreen && vp.requestFullscreen();
+  else document.exitFullscreen();
+});
+
+const chapters = document.getElementById("chapters");
+const board = document.getElementById("board");
+SCENES.forEach(sc => {
+  const chip = document.createElement("button");
+  chip.className = "chip";
+  chip.textContent = `${String(sc.n).padStart(2, "0")} ${sc.tag}`;
+  chip.title = `${mmss(sc.start)} — ${sc.title}`;
+  chip.addEventListener("click", () => { seek(sc.start); start(); });
+  chapters.appendChild(chip);
+
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML =
+    `<div class="card-top"><span class="card-tag">${sc.n.toString().padStart(2, "0")} · ${sc.tag}</span>` +
+    `<span class="card-tc">${mmss(sc.start)}–${mmss(sc.end)}</span></div>` +
+    `<div class="card-title"></div><div class="card-desc"></div><div class="card-vo"></div>`;
+  card.querySelector(".card-title").textContent = sc.title;
+  card.querySelector(".card-desc").textContent = sc.desc;
+  card.querySelector(".card-vo").textContent = `“${sc.vo}”`;
+  card.addEventListener("click", () => { seek(sc.start); start(); });
+  board.appendChild(card);
+});
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-api-config
+data:
+  SOVEREIGN_REGION: "aks"
+  RTO_SECONDS: "300"
+  PROBE_TIMEOUT_MS: "2000"
+  FAIL_READINESS_ON_RUN_DEP: "false"
+  REGISTRY_LOCATION: "sovereign"
+  REGISTRY_ENDPOINT: "https://acrsrprilnu01.azurecr.io/v2/"
+  REGISTRY_FALLBACK: ""
+  PACKAGE_FEED_LOCATION: "sovereign"
+  PACKAGE_FEED_ENDPOINT: ""
+  PACKAGE_FEED_FALLBACK: ""
+  IDENTITY_LOCATION: "sovereign"
+  IDENTITY_ENDPOINT: ""
+  IDENTITY_FALLBACK: ""
+  TELEMETRY_LOCATION: "sovereign"
+  TELEMETRY_ENDPOINT: ""
+  TELEMETRY_FALLBACK: ""
+  DATABASE_LOCATION: "sovereign"
+  DATABASE_FALLBACK: "backup-store"
+  BACKUP_LOCATION: "sovereign"
+  SECRET_STORE_LOCATION: "sovereign"
+  APPROVED_REGISTRY_HOSTS: "acrsrprilnu01.azurecr.io"
+  OPERATOR_SERVICE_ACCOUNT: "sovereign-recovery-operator"
+  DB_URL: "jdbc:h2:mem:orders;DB_CLOSE_DELAY=-1"

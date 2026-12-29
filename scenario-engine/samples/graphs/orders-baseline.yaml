@@ -1,0 +1,139 @@
+schemaVersion: "1.0"
+nodes:
+  - id: orders
+    name: Orders Service
+    type: SERVICE
+    boundaryLocation: INTERNAL
+    criticality: CRITICAL
+    approved: true
+    capabilities: [stateless-runtime]
+    metadata: {region: sovereign-east, zone: zone-1}
+  - id: orders-compute
+    name: Orders Compute
+    type: COMPUTE
+    boundaryLocation: INTERNAL
+    criticality: CRITICAL
+    approved: true
+    capabilities: [container-runtime]
+    metadata: {region: sovereign-east, zone: zone-1}
+    adapterBinding:
+      adapterType: future-kubernetes
+      resourceId: namespace/orders
+      configuration: {workload: orders-api}
+  - id: orders-compute-dr
+    name: Orders Compute Recovery Pool
+    type: COMPUTE
+    boundaryLocation: INTERNAL
+    criticality: HIGH
+    approved: true
+    capabilities: [container-runtime]
+    metadata: {region: sovereign-east, zone: zone-2}
+  - id: orders-db
+    name: Orders Database
+    type: DATASTORE
+    boundaryLocation: INTERNAL
+    criticality: CRITICAL
+    approved: true
+    capabilities: [transactional, encrypted]
+    metadata: {region: sovereign-east, zone: zone-1, role: primary}
+  - id: orders-db-replica
+    name: Orders Database Replica
+    type: DATASTORE
+    boundaryLocation: INTERNAL
+    criticality: CRITICAL
+    approved: true
+    capabilities: [transactional, encrypted, failover]
+    metadata: {region: sovereign-east, zone: zone-2, role: replica}
+  - id: local-identity
+    name: Sovereign Identity
+    type: IDENTITY
+    boundaryLocation: INTERNAL
+    criticality: CRITICAL
+    approved: true
+    capabilities: [offline-token-validation]
+    metadata: {}
+  - id: global-operator
+    name: Global Operations Team
+    type: OPERATOR
+    boundaryLocation: EXTERNAL
+    criticality: CRITICAL
+    approved: true
+    capabilities: [deploy, recover]
+    metadata: {country: external}
+  - id: public-registry
+    name: Public Container Registry
+    type: ARTIFACT_REGISTRY
+    boundaryLocation: EXTERNAL
+    criticality: CRITICAL
+    approved: false
+    capabilities: [signed-artifacts]
+    metadata: {discovered: dependency-scan, declaredByApplication: "false"}
+  - id: public-feed
+    name: Public Package Feed
+    type: PACKAGE_FEED
+    boundaryLocation: EXTERNAL
+    criticality: HIGH
+    approved: false
+    capabilities: []
+    metadata: {}
+  - id: local-key-vault
+    name: Sovereign Key Service
+    type: SECRET_KEY
+    boundaryLocation: INTERNAL
+    criticality: CRITICAL
+    approved: true
+    capabilities: [offline-access]
+    metadata: {}
+  - id: local-backup
+    name: Sovereign Backup Vault
+    type: BACKUP
+    boundaryLocation: INTERNAL
+    criticality: CRITICAL
+    approved: true
+    capabilities: [immutable-copy]
+    metadata: {}
+  - id: external-monitoring
+    name: Global Monitoring Service
+    type: MONITORING
+    boundaryLocation: EXTERNAL
+    criticality: HIGH
+    approved: true
+    capabilities: [metrics, logs]
+    metadata: {}
+  - id: local-dns
+    name: Sovereign DNS
+    type: DNS_NETWORK
+    boundaryLocation: INTERNAL
+    criticality: CRITICAL
+    approved: true
+    capabilities: [private-resolution]
+    metadata: {}
+  - id: orders-certificate
+    name: Orders TLS Certificate
+    type: CERTIFICATE
+    boundaryLocation: INTERNAL
+    criticality: HIGH
+    approved: true
+    capabilities: [offline-renewal]
+    metadata: {}
+  - id: payment-api
+    name: Payment API
+    type: EXTERNAL_API
+    boundaryLocation: EXTERNAL
+    criticality: MEDIUM
+    approved: true
+    capabilities: [queued-fallback]
+    metadata: {}
+edges:
+  - {id: orders-compute-edge, from: orders, to: orders-compute, relationshipType: DEPENDS_ON, criticalPhases: [RUN, REBUILD, RECOVER], boundaryCrossing: false, required: true, fallbackNodeId: orders-compute-dr, metadata: {}}
+  - {id: orders-db-edge, from: orders, to: orders-db, relationshipType: DEPENDS_ON, criticalPhases: [RUN, RECOVER], boundaryCrossing: false, required: true, fallbackNodeId: orders-db-replica, metadata: {dataFlow: customer-orders}}
+  - {id: orders-identity-edge, from: orders, to: local-identity, relationshipType: AUTHENTICATES_WITH, criticalPhases: [RUN, RECOVER, PATCH], boundaryCrossing: false, required: true, metadata: {}}
+  - {id: orders-operator-edge, from: orders, to: global-operator, relationshipType: OPERATED_BY, criticalPhases: [REBUILD, RECOVER, PATCH], boundaryCrossing: true, required: true, metadata: {}}
+  - {id: orders-registry-edge, from: orders, to: public-registry, relationshipType: FETCHES_ARTIFACT_FROM, criticalPhases: [REBUILD, PATCH], boundaryCrossing: true, required: true, metadata: {hiddenDependency: "true"}}
+  - {id: orders-feed-edge, from: orders, to: public-feed, relationshipType: FETCHES_PACKAGE_FROM, criticalPhases: [REBUILD, PATCH], boundaryCrossing: true, required: true, metadata: {}}
+  - {id: orders-keys-edge, from: orders, to: local-key-vault, relationshipType: READS_SECRET_FROM, criticalPhases: [RUN, REBUILD, RECOVER, PATCH], boundaryCrossing: false, required: true, metadata: {}}
+  - {id: database-backup-edge, from: orders-db, to: local-backup, relationshipType: RESTORES_FROM, criticalPhases: [RECOVER], boundaryCrossing: false, required: true, metadata: {}}
+  - {id: orders-monitor-edge, from: orders, to: external-monitoring, relationshipType: MONITORED_BY, criticalPhases: [OBSERVE, RECOVER], boundaryCrossing: true, required: true, metadata: {}}
+  - {id: orders-dns-edge, from: orders, to: local-dns, relationshipType: RESOLVES_THROUGH, criticalPhases: [RUN, REBUILD, RECOVER, PATCH], boundaryCrossing: false, required: true, metadata: {}}
+  - {id: orders-cert-edge, from: orders, to: orders-certificate, relationshipType: SECURED_BY, criticalPhases: [RUN, PATCH], boundaryCrossing: false, required: true, metadata: {}}
+  - {id: orders-payment-edge, from: orders, to: payment-api, relationshipType: CONNECTS_TO, criticalPhases: [RUN], boundaryCrossing: true, required: false, metadata: {fallback: durable-queue}}

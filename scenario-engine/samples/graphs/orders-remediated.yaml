@@ -1,0 +1,85 @@
+schemaVersion: "1.0"
+nodes:
+  - {id: orders, name: Orders Service, type: SERVICE, boundaryLocation: INTERNAL, criticality: CRITICAL, approved: true, capabilities: [stateless-runtime], metadata: {region: sovereign-east, zone: zone-1}}
+  - {id: orders-compute, name: Orders Compute, type: COMPUTE, boundaryLocation: INTERNAL, criticality: CRITICAL, approved: true, capabilities: [container-runtime], metadata: {region: sovereign-east, zone: zone-1}}
+  - {id: orders-compute-dr, name: Orders Compute Recovery Pool, type: COMPUTE, boundaryLocation: INTERNAL, criticality: HIGH, approved: true, capabilities: [container-runtime], metadata: {region: sovereign-east, zone: zone-2}}
+  - {id: orders-db, name: Orders Database, type: DATASTORE, boundaryLocation: INTERNAL, criticality: CRITICAL, approved: true, capabilities: [transactional, encrypted], metadata: {region: sovereign-east, zone: zone-1, role: primary}}
+  - {id: orders-db-replica, name: Orders Database Replica, type: DATASTORE, boundaryLocation: INTERNAL, criticality: CRITICAL, approved: true, capabilities: [transactional, encrypted, failover], metadata: {region: sovereign-east, zone: zone-2, role: replica}}
+  - {id: local-identity, name: Sovereign Identity, type: IDENTITY, boundaryLocation: INTERNAL, criticality: CRITICAL, approved: true, capabilities: [offline-token-validation], metadata: {}}
+  - {id: local-operator, name: Sovereign Operations Team, type: OPERATOR, boundaryLocation: INTERNAL, criticality: CRITICAL, approved: true, capabilities: [deploy, recover], metadata: {authorization: approved}}
+  - {id: local-registry, name: Sovereign Artifact Registry, type: ARTIFACT_REGISTRY, boundaryLocation: INTERNAL, criticality: CRITICAL, approved: true, capabilities: [signed-artifacts, immutable-tags], metadata: {}}
+  - {id: local-feed, name: Sovereign Package Feed, type: PACKAGE_FEED, boundaryLocation: INTERNAL, criticality: HIGH, approved: true, capabilities: [signed-artifacts, cached-dependencies], metadata: {}}
+  - {id: local-key-vault, name: Sovereign Key Service, type: SECRET_KEY, boundaryLocation: INTERNAL, criticality: CRITICAL, approved: true, capabilities: [offline-access], metadata: {}}
+  - {id: local-backup, name: Sovereign Backup Vault, type: BACKUP, boundaryLocation: INTERNAL, criticality: CRITICAL, approved: true, capabilities: [immutable-copy], metadata: {}}
+  - {id: local-monitoring, name: Sovereign Monitoring, type: MONITORING, boundaryLocation: INTERNAL, criticality: HIGH, approved: true, capabilities: [metrics, logs], metadata: {}}
+  - {id: local-dns, name: Sovereign DNS, type: DNS_NETWORK, boundaryLocation: INTERNAL, criticality: CRITICAL, approved: true, capabilities: [private-resolution], metadata: {}}
+  - {id: orders-certificate, name: Orders TLS Certificate, type: CERTIFICATE, boundaryLocation: INTERNAL, criticality: HIGH, approved: true, capabilities: [offline-renewal], metadata: {}}
+  - {id: payment-queue, name: Local Payment Outbox, type: CUSTOM, boundaryLocation: INTERNAL, criticality: MEDIUM, approved: true, capabilities: [store-and-forward], metadata: {customType: payment-outbox}}
+  - id: recovery-orders-pod
+    name: Recovery Orders Pod
+    type: COMPUTE
+    boundaryLocation: INTERNAL
+    criticality: HIGH
+    approved: true
+    capabilities: [container-runtime]
+    metadata: {environment: recovery}
+    adapterBinding:
+      adapterType: kubernetes
+      resourceId: orders-7d9f6b5c4-x2abc
+      configuration:
+        subscriptionId: 04ca2a8f-1dc9-41de-8903-57451cbefe1a
+        tenantId: f6b400d5-f556-4354-8edd-a59113ba5df3
+        clusterResourceId: /subscriptions/04ca2a8f-1dc9-41de-8903-57451cbefe1a/resourceGroups/rg-sovereign-rescue/providers/Microsoft.ContainerService/managedClusters/aks-sr-recovery
+        namespace: sr-recovery
+        resourceKind: Pod
+        controllerKind: ReplicaSet
+        controllerName: orders-7d9f6b5c4
+  - id: recovery-orders-deployment
+    name: Recovery Orders Deployment
+    type: COMPUTE
+    boundaryLocation: INTERNAL
+    criticality: HIGH
+    approved: true
+    capabilities: [container-runtime]
+    metadata: {environment: recovery}
+    adapterBinding:
+      adapterType: kubernetes
+      resourceId: orders-api
+      configuration: {subscriptionId: 04ca2a8f-1dc9-41de-8903-57451cbefe1a, tenantId: f6b400d5-f556-4354-8edd-a59113ba5df3, clusterResourceId: /subscriptions/04ca2a8f-1dc9-41de-8903-57451cbefe1a/resourceGroups/rg-sovereign-rescue/providers/Microsoft.ContainerService/managedClusters/aks-sr-recovery, namespace: sr-recovery, resourceKind: Deployment}
+  - id: recovery-dependency-policy
+    name: Recovery Dependency Allow Policy
+    type: DNS_NETWORK
+    boundaryLocation: INTERNAL
+    criticality: HIGH
+    approved: true
+    capabilities: [dependency-isolation]
+    metadata: {environment: recovery}
+    adapterBinding:
+      adapterType: kubernetes
+      resourceId: allow-orders-dependencies
+      configuration: {subscriptionId: 04ca2a8f-1dc9-41de-8903-57451cbefe1a, tenantId: f6b400d5-f556-4354-8edd-a59113ba5df3, clusterResourceId: /subscriptions/04ca2a8f-1dc9-41de-8903-57451cbefe1a/resourceGroups/rg-sovereign-rescue/providers/Microsoft.ContainerService/managedClusters/aks-sr-recovery, namespace: sr-recovery, resourceKind: NetworkPolicy}
+  - id: recovery-dns-egress-policy
+    name: Recovery DNS Egress Allow Policy
+    type: DNS_NETWORK
+    boundaryLocation: INTERNAL
+    criticality: HIGH
+    approved: true
+    capabilities: [dns-egress]
+    metadata: {environment: recovery}
+    adapterBinding:
+      adapterType: kubernetes
+      resourceId: allow-orders-dns-egress
+      configuration: {subscriptionId: 04ca2a8f-1dc9-41de-8903-57451cbefe1a, tenantId: f6b400d5-f556-4354-8edd-a59113ba5df3, clusterResourceId: /subscriptions/04ca2a8f-1dc9-41de-8903-57451cbefe1a/resourceGroups/rg-sovereign-rescue/providers/Microsoft.ContainerService/managedClusters/aks-sr-recovery, namespace: sr-recovery, resourceKind: NetworkPolicy}
+edges:
+  - {id: orders-compute-edge, from: orders, to: orders-compute, relationshipType: DEPENDS_ON, criticalPhases: [RUN, REBUILD, RECOVER], boundaryCrossing: false, required: true, fallbackNodeId: orders-compute-dr, metadata: {}}
+  - {id: orders-db-edge, from: orders, to: orders-db, relationshipType: DEPENDS_ON, criticalPhases: [RUN, RECOVER], boundaryCrossing: false, required: true, fallbackNodeId: orders-db-replica, metadata: {dataFlow: customer-orders}}
+  - {id: orders-identity-edge, from: orders, to: local-identity, relationshipType: AUTHENTICATES_WITH, criticalPhases: [RUN, RECOVER, PATCH], boundaryCrossing: false, required: true, metadata: {}}
+  - {id: orders-operator-edge, from: orders, to: local-operator, relationshipType: OPERATED_BY, criticalPhases: [REBUILD, RECOVER, PATCH], boundaryCrossing: false, required: true, metadata: {}}
+  - {id: orders-registry-edge, from: orders, to: local-registry, relationshipType: FETCHES_ARTIFACT_FROM, criticalPhases: [REBUILD, PATCH], boundaryCrossing: false, required: true, metadata: {}}
+  - {id: orders-feed-edge, from: orders, to: local-feed, relationshipType: FETCHES_PACKAGE_FROM, criticalPhases: [REBUILD, PATCH], boundaryCrossing: false, required: true, metadata: {}}
+  - {id: orders-keys-edge, from: orders, to: local-key-vault, relationshipType: READS_SECRET_FROM, criticalPhases: [RUN, REBUILD, RECOVER, PATCH], boundaryCrossing: false, required: true, metadata: {}}
+  - {id: database-backup-edge, from: orders-db, to: local-backup, relationshipType: RESTORES_FROM, criticalPhases: [RECOVER], boundaryCrossing: false, required: true, metadata: {}}
+  - {id: orders-monitor-edge, from: orders, to: local-monitoring, relationshipType: MONITORED_BY, criticalPhases: [OBSERVE, RECOVER], boundaryCrossing: false, required: true, metadata: {}}
+  - {id: orders-dns-edge, from: orders, to: local-dns, relationshipType: RESOLVES_THROUGH, criticalPhases: [RUN, REBUILD, RECOVER, PATCH], boundaryCrossing: false, required: true, metadata: {}}
+  - {id: orders-cert-edge, from: orders, to: orders-certificate, relationshipType: SECURED_BY, criticalPhases: [RUN, PATCH], boundaryCrossing: false, required: true, metadata: {}}
+  - {id: orders-payment-edge, from: orders, to: payment-queue, relationshipType: CONNECTS_TO, criticalPhases: [RUN], boundaryCrossing: false, required: true, metadata: {mode: store-and-forward}}

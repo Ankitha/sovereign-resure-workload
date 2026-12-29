@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: certificate-renewal-failure
+name: Certificate renewal failure
+description: Removes certificate resources during run and patch assessment.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Certificate dependencies are modeled]
+actions:
+  - {id: certificate-down, type: NODE_OUTAGE, scope: {nodeTypes: [CERTIFICATE]}, parameters: {}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

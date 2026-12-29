@@ -1,0 +1,14 @@
+schemaVersion: "1.0"
+id: assessment-policy
+name: Assessment policy with a custom rule
+sovereignBoundary: INTERNAL
+rules:
+  - id: allowed-actions
+    type: ALLOWED_ACTION_TYPES
+    enabled: true
+    executionConstraint: true
+    parameters:
+      allowedActionTypes: [NODE_OUTAGE, EDGE_OUTAGE, EXTERNAL_NETWORK_LOSS, OPERATOR_UNAVAILABLE, IDENTITY_UNAVAILABLE, REGISTRY_UNAVAILABLE, PACKAGE_FEED_UNAVAILABLE, MONITORING_UNAVAILABLE, REGION_UNAVAILABLE, ZONE_UNAVAILABLE, LATENCY_DEGRADATION]
+  - {id: approved-targets, type: TARGETS_APPROVED, enabled: true, executionConstraint: true, parameters: {}}
+  - {id: encrypted-data, type: CUSTOM_METADATA, enabled: true, executionConstraint: false, parameters: {metadataKey: role, expectedValue: primary}}
+metadata: {}

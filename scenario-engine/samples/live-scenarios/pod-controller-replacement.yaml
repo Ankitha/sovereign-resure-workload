@@ -1,0 +1,14 @@
+schemaVersion: "1.0"
+id: live-pod-controller-replacement
+name: Guarded recovery pod replacement
+description: Deletes one explicitly bound recovery pod and verifies its controller creates a ready replacement.
+preconditions: [Exact recovery target is approved, Pod and controller bindings were generated from the current recovery Deployment, Replacement controller is healthy]
+actions:
+  - id: delete-one-recovery-pod
+    type: KUBERNETES_POD_DELETE
+    scope: {nodeIds: [recovery-orders-pod]}
+    parameters: {}
+duration: PT2M
+successCriteria: [A different controller-owned pod becomes ready]
+cleanupMetadata: {rollback: Controller replacement is verified and no further mutation is required}
+safetyClassification: LIVE_GUARDED

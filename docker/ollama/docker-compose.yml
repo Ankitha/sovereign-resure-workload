@@ -1,0 +1,26 @@
+# Local, optional SLM host for clone-recovery-service's remediation-suggestion stage.
+#
+# This is off the critical path: clone-recovery-service always has a deterministic,
+# rule-based remediation generator (see AiSuggestionService) that works with no model at
+# all. Bring this up only if you want the optional model-assisted suggestion enabled via
+# clone-recovery.remediation.ollama.enabled=true (or REMEDIATION_OLLAMA_ENABLED=true).
+#
+# Usage:
+#   docker compose -f docker/ollama/docker-compose.yml up -d
+#   docker exec -it sovereign-rescue-ollama ollama pull phi3:mini
+#
+# Then run clone-recovery-service with:
+#   REMEDIATION_OLLAMA_ENABLED=true REMEDIATION_OLLAMA_BASE_URL=http://localhost:11434 \
+#     mvn -pl app/clone-recovery-service spring-boot:run
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: sovereign-rescue-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  ollama-models:

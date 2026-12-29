@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sovereign-rescue-api
+spec:
+  template:
+    spec:
+      automountServiceAccountToken: true
+      containers:
+        - name: api
+          env:
+            - name: RESCUE_LIVE_ENABLED
+              value: "true"
+            - name: RESCUE_CLUSTER_READ_ENABLED
+              value: "true"
+            - name: KUBECONFIG
+              value: /etc/platform-demo/kubeconfig
+            - name: SPRING_CONFIG_ADDITIONAL_LOCATION
+              value: file:/etc/platform-demo/application.yaml
+          volumeMounts:
+            - name: live-config
+              mountPath: /etc/platform-demo
+              readOnly: true
+      volumes:
+        - name: live-config
+          configMap:
+            name: platform-demo-live-config

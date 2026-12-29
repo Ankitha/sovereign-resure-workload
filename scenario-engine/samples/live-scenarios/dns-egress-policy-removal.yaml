@@ -1,0 +1,14 @@
+schemaVersion: "1.0"
+id: live-dns-egress-policy-removal
+name: Guarded named DNS egress disruption
+description: Removes one explicitly bound DNS egress allow NetworkPolicy and restores the captured policy.
+preconditions: [Exact recovery target is approved, Named DNS egress allow policy exists]
+actions:
+  - id: remove-dns-egress-allow-policy
+    type: KUBERNETES_DNS_EGRESS_POLICY_REMOVE
+    scope: {nodeIds: [recovery-dns-egress-policy]}
+    parameters: {}
+duration: PT2M
+successCriteria: [Named DNS egress policy removal and restoration are verified]
+cleanupMetadata: {rollback: Recreate the captured named NetworkPolicy and verify recovery}
+safetyClassification: LIVE_GUARDED

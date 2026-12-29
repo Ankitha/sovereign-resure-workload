@@ -1,0 +1,14 @@
+schemaVersion: "1.0"
+id: live-dependency-isolation
+name: Guarded named dependency isolation
+description: Removes one explicitly bound dependency allow NetworkPolicy and restores the captured policy.
+preconditions: [Exact recovery target is approved, Namespace default-deny policy is enforced, Named allow policy exists]
+actions:
+  - id: remove-dependency-allow-policy
+    type: KUBERNETES_NETWORK_POLICY_ISOLATE
+    scope: {nodeIds: [recovery-dependency-policy]}
+    parameters: {}
+duration: PT2M
+successCriteria: [Named allow policy removal and restoration are verified]
+cleanupMetadata: {rollback: Recreate the captured named NetworkPolicy and verify recovery}
+safetyClassification: LIVE_GUARDED

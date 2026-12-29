@@ -1,0 +1,205 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-api-boundary
+data:
+  SOVEREIGN_BOUNDARY_ID: sovereign-demo
+  SOVEREIGN_REGION: operator-defined
+  RTO_SECONDS: "300"
+  PROBE_TIMEOUT_MS: "2000"
+  BACKUP_PATH: /var/backup/orders
+  REGISTRY_LOCATION: external
+  REGISTRY_ENDPOINT: https://registry-1.docker.io/v2/
+  PACKAGE_FEED_LOCATION: external
+  PACKAGE_FEED_ENDPOINT: https://repo.maven.apache.org/maven2/
+  IDENTITY_LOCATION: external
+  IDENTITY_ENDPOINT: https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration
+  TELEMETRY_LOCATION: sovereign
+  TELEMETRY_ENDPOINT: http://prometheus:9090/-/ready
+  DATABASE_LOCATION: sovereign
+  BACKUP_LOCATION: sovereign
+  SECRET_STORE_LOCATION: sovereign
+  APPROVED_REGISTRY_HOSTS: ""
+  OPERATOR_SERVICE_ACCOUNT: demo-workload
+  FAIL_READINESS_ON_RUN_DEP: "false"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-api
+  annotations:
+    sovereignrescue.io/critical-user-journey: POST /orders then GET /orders
+    sovereignrescue.io/rto-seconds: "300"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: orders-api
+  template:
+    metadata:
+      labels:
+        app: orders-api
+    spec:
+      serviceAccountName: demo-workload
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: orders-api
+          image: platform-orders
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: orders-api-boundary
+          env:
+            - name: DB_URL
+              value: jdbc:postgresql://postgres:5432/orders
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: orders-db
+                  key: DB_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: orders-db
+                  key: DB_PASSWORD
+          resources:
+            requests:
+              cpu: 100m
+              memory: 384Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: backup
+              mountPath: /var/backup/orders
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: backup
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-api
+spec:
+  selector:
+    app: orders-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      serviceAccountName: demo-workload
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: postgres:16-bookworm
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: orders
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: orders-db
+                  key: DB_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: orders-db
+                  key: DB_PASSWORD
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+          livenessProbe:
+            tcpSocket:
+              port: postgres
+            initialDelaySeconds: 30
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres

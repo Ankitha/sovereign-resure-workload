@@ -1,0 +1,23 @@
+schemaVersion: "1.0"
+id: strict-sovereign
+name: Strict sovereign recovery policy
+sovereignBoundary: INTERNAL
+rules:
+  - id: allowed-actions
+    type: ALLOWED_ACTION_TYPES
+    enabled: true
+    executionConstraint: true
+    parameters:
+      allowedActionTypes: [NODE_OUTAGE, EDGE_OUTAGE, EXTERNAL_NETWORK_LOSS, OPERATOR_UNAVAILABLE, IDENTITY_UNAVAILABLE, REGISTRY_UNAVAILABLE, PACKAGE_FEED_UNAVAILABLE, MONITORING_UNAVAILABLE, REGION_UNAVAILABLE, ZONE_UNAVAILABLE, LATENCY_DEGRADATION, KUBERNETES_POD_DELETE, KUBERNETES_DEPLOYMENT_SCALE_ZERO, KUBERNETES_NETWORK_POLICY_ISOLATE, KUBERNETES_DNS_EGRESS_POLICY_REMOVE]
+  - {id: approved-targets, type: TARGETS_APPROVED, enabled: true, executionConstraint: true, parameters: {}}
+  - {id: target-boundaries, type: TARGET_BOUNDARIES, enabled: true, executionConstraint: true, parameters: {allowedBoundaries: [INTERNAL]}}
+  - {id: boundary, type: NO_PROHIBITED_CROSS_BOUNDARY, enabled: true, executionConstraint: false, parameters: {}}
+  - {id: artifacts, type: APPROVED_LOCAL_ARTIFACTS, enabled: true, executionConstraint: false, parameters: {}}
+  - {id: operator, type: AUTHORIZED_LOCAL_OPERATOR, enabled: true, executionConstraint: false, parameters: {}}
+  - {id: identity, type: LOCAL_IDENTITY, enabled: true, executionConstraint: false, parameters: {}}
+  - {id: secrets, type: SECRETS_KEYS_AVAILABLE, enabled: true, executionConstraint: false, parameters: {}}
+  - {id: backup, type: BACKUP_AVAILABLE, enabled: true, executionConstraint: false, parameters: {}}
+  - {id: telemetry, type: LOCAL_TELEMETRY, enabled: true, executionConstraint: false, parameters: {}}
+  - {id: signatures, type: SIGNED_ARTIFACTS, enabled: true, executionConstraint: false, parameters: {}}
+metadata:
+  owner: resilience-team
