@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: clone-recovery-service
+
+server:
+  port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+clone-recovery:
+  default-manifest-directory: ../../k8s/base
+  similarity:
+    image-weight: 0.25
+    configuration-weight: 0.25
+    dependencies-weight: 0.20
+    data-structure-weight: 0.10
+    security-weight: 0.10
+    behaviour-weight: 0.10
+    pass-threshold: 0.85
+  evaluation:
+    pass-recovery-readiness-threshold: 0.8
+    pass-evidence-confidence-threshold: 0.6
+  remediation:
+    ollama:
+      # Off by default: the deterministic rule-based generator in AiSuggestionService is
+      # always available and is used unless this is explicitly enabled. When enabled, point
+      # base-url at the Ollama container started by ../../docker/ollama/docker-compose.yml
+      # (default http://localhost:11434) with a model already pulled into it.
+      enabled: ${REMEDIATION_OLLAMA_ENABLED:false}
+      base-url: ${REMEDIATION_OLLAMA_BASE_URL:http://localhost:11434}
+      model: "${REMEDIATION_OLLAMA_MODEL:phi3:mini}"
+      timeout-ms: ${REMEDIATION_OLLAMA_TIMEOUT_MS:15000}
+  report:
+    signing-key: dev-only-clone-recovery-signing-key
+
+logging:
+  level:
+    com.sovereignrescue.clonerecovery: INFO

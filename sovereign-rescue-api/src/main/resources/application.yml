@@ -1,0 +1,22 @@
+server:
+  port: 8090
+  address: 127.0.0.1
+  error:
+    include-message: never
+spring:
+  application:
+    name: sovereign-rescue-api
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+rescue:
+  metadata-path: ./data/metadata.json
+  live-enabled: false
+  cluster-read-enabled: false
+  command-timeout-seconds: 15
+  observation-timeout-seconds: 60
+  poll-millis: 1000
+  clusters: []
+  targets: []
+  ollama-url: ""
+  ollama-model: llama3.2

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.3.4</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.sovereignrescue</groupId>
+  <artifactId>clone-recovery-service</artifactId>
+  <version>1.0.0</version>
+  <name>clone-recovery-service</name>
+  <description>
+    Clone-based recovery test microservice: captures the original application read-only,
+    prepares an isolated clone, checks similarity, runs an approved recovery test against
+    the clone (never the original), evaluates the result with deterministic rules, offers a
+    grounded AI-suggested fix for a human to approve and retest, then seals the evidence.
+  </description>
+
+  <properties>
+    <java.version>21</java.version>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <scenario-engine.version>0.1.0</scenario-engine.version>
+  </properties>
+
+  <dependencies>
+    <!-- Web/REST surface for the eight-stage workflow. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-web</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-validation</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+
+    <!--
+      Reused, not reimplemented: the sibling scenario-engine module owns "what breaks and
+      how impact propagates" (immutable graph projection, policy safety evaluation). This
+      service owns capture/clone/similarity/safety/evaluation/AI-suggestion/report and calls
+      into scenario-engine for the disruption + recovery-attempt stage only.
+    -->
+    <dependency>
+      <groupId>io.github.sovereignrescue</groupId>
+      <artifactId>scenario-engine</artifactId>
+      <version>${scenario-engine.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.yaml</groupId>
+      <artifactId>snakeyaml</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.projectlombok</groupId>
+      <artifactId>lombok</artifactId>
+      <optional>true</optional>
+    </dependency>
+
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+        <configuration>
+          <excludes>
+            <exclude>
+              <groupId>org.projectlombok</groupId>
+              <artifactId>lombok</artifactId>
+            </exclude>
+          </excludes>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>
