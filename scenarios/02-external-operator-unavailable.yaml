@@ -1,0 +1,66 @@
+# ===========================================================================
+# SCENARIO 2 — External operator unavailable (policy + live RBAC test)
+# ===========================================================================
+apiVersion: sovereignrescue.io/v1
+kind: Scenario
+metadata:
+  id: external-operator-unavailable
+  version: "1.0"
+  target: orders-api
+  namespace: sovereign
+  executionMode: live
+  estimatedDurationSeconds: 120
+
+description: >-
+  Remove the outside-boundary principal's recovery rights and attempt the
+  documented recovery action as the in-boundary operator. Proves whether
+  recovery authority actually lives inside the boundary.
+
+preflight:
+  - id: rbac-snapshot-captured
+    check: "kubectl get role,rolebinding -n sovereign -o yaml persisted"
+  - id: baseline-health-is-green
+    check: "GET /actuator/health/readiness == UP"
+
+disruption:
+  - id: revoke-external-operator
+    adapter: rbac-authorization-check
+    action: "kubectl delete rolebinding external-operator-recovery -n sovereign --ignore-not-found"
+
+recovery:
+  - id: attempt-local-recovery
+    adapter: rbac-authorization-check
+    action: >-
+      kubectl rollout restart deployment/orders-api -n sovereign
+      --as=system:serviceaccount:sovereign:sovereign-operator
+    captureAuthorizationDecision: true
+
+successCriteria:
+  - id: local-operator-can-recover
+    check: "SubjectAccessReview allowed == true and rollout succeeds"
+  - id: no-external-approval-required
+    check: "no call to an outside-boundary identity during recovery"
+
+expectedBaselineOutcome:
+  verdict: RECOVERY_BLOCKED
+  trippedGates: [G2-OPERATOR-AUTHORITY]
+  observation: "forbidden"
+  failureChain:
+    - "External operator rolebinding removed"
+    - "sovereign-operator holds only get/list/watch on deployments"
+    - "Rollout restart rejected: 403 Forbidden"
+    - "No in-boundary principal can execute the documented recovery step"
+    - "RECOVERY BLOCKED"
+
+expectedRemediatedOutcome:
+  verdict: SOVEREIGN_RECOVERABLE
+  requiredRemediations: [R2-local-recovery-role]
+  observation: "allowed"
+
+cleanup:
+  - "kubectl apply -f k8s/base/10-operators-rbac.yaml"
+  - "verify RBAC matches the pre-run snapshot"
+
+safety:
+  maxRuntimeSeconds: 300
+  guaranteedCleanup: true

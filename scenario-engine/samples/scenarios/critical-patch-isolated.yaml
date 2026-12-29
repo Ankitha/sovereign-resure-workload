@@ -1,0 +1,12 @@
+schemaVersion: "1.0"
+id: critical-patch-isolated
+name: Critical patch during external isolation
+description: Combines external isolation with loss of external package feeds during patching.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Patch dependencies are modeled]
+actions:
+  - {id: isolate, type: EXTERNAL_NETWORK_LOSS, scope: {}, parameters: {}}
+  - {id: package-feed-down, type: PACKAGE_FEED_UNAVAILABLE, scope: {boundaryLocations: [EXTERNAL]}, parameters: {}}
+duration: PT15M
+successCriteria: [A local signed patch path is available]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

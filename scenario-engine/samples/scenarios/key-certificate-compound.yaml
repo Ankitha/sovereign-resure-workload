@@ -1,0 +1,12 @@
+schemaVersion: "1.0"
+id: key-certificate-compound
+name: Key service and certificate failure
+description: Combines secret/key unavailability with certificate loss during runtime and patching.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Key and certificate dependencies are modeled]
+actions:
+  - {id: keys-down, type: NODE_OUTAGE, scope: {nodeTypes: [SECRET_KEY]}, parameters: {}}
+  - {id: certificate-down, type: NODE_OUTAGE, scope: {nodeTypes: [CERTIFICATE]}, parameters: {}}
+duration: PT15M
+successCriteria: [Security-dependent run and patch paths are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

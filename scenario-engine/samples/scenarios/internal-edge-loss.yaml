@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: internal-edge-loss
+name: Internal dependency connection loss
+description: Removes the internal secret-service connection while leaving both endpoints available.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, The selected internal edge exists]
+actions:
+  - {id: internal-connection-down, type: EDGE_OUTAGE, scope: {edgeIds: [orders-keys-edge]}, parameters: {}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

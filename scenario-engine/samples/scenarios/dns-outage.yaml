@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: dns-outage
+name: DNS service outage
+description: Removes DNS and network resolution nodes from critical phases.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Resolution paths are modeled]
+actions:
+  - {id: dns-down, type: NODE_OUTAGE, scope: {nodeTypes: [DNS_NETWORK]}, parameters: {}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

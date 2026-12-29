@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: process-pod-failure
+name: Logical process or pod failure
+description: Removes compute targets to model process or pod loss without infrastructure mutation.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Compute targets are modeled]
+actions:
+  - {id: compute-target-down, type: NODE_OUTAGE, scope: {nodeTypes: [COMPUTE]}, parameters: {}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

@@ -1,0 +1,95 @@
+# ===========================================================================
+# SCENARIO 1 — External isolation and redeployment (LIVE execution)
+#
+# This is the money scenario. It is the one that flips the verdict.
+# ===========================================================================
+apiVersion: sovereignrescue.io/v1
+kind: Scenario
+metadata:
+  id: external-isolation-redeploy
+  version: "1.0"
+  target: orders-api
+  namespace: sovereign
+  executionMode: live
+  estimatedDurationSeconds: 420
+
+description: >-
+  Deny all egress leaving the sovereign boundary, then force a redeployment.
+  Proves whether the workload can be recovered using only in-boundary
+  artifacts, identities and operators.
+
+preflight:
+  - id: environment-is-nonproduction
+    check: "namespace has label boundary=sovereign and no label env=production"
+  - id: rollback-is-available
+    check: "kubectl rollout history deployment/orders-api -n sovereign has >= 1 revision"
+  - id: baseline-health-is-green
+    check: "GET /actuator/health/readiness == UP and replicas.ready == replicas.desired"
+  - id: baseline-evidence-captured
+    check: "GET /dependencies and GET /recovery/provenance persisted to the run bundle"
+
+snapshot:
+  - "kubectl get deployment orders-api -n sovereign -o yaml"
+  - "kubectl get configmap orders-api-boundary -n sovereign -o yaml"
+  - "kubectl get networkpolicy -n sovereign -o yaml"
+  - "GET /dependencies"
+
+disruption:
+  - id: block-external-egress
+    adapter: network-policy-block
+    action: "kubectl apply -f k8s/disruption/netpol-deny-external-egress.yaml"
+    verify: "GET /dependencies -> container-registry.reachable == false"
+  - id: force-clean-redeploy
+    adapter: kubernetes-deployment
+    action: "kubectl rollout restart deployment/orders-api -n sovereign"
+    note: >-
+      imagePullPolicy is Always, so this forces a genuine pull rather than
+      reusing a cached layer. Without that the test would prove nothing.
+
+recovery:
+  - id: wait-for-health
+    action: "poll GET /actuator/health/readiness"
+    timeoutSeconds: 300
+  - id: capture-provenance
+    action: "GET /recovery/provenance"
+
+successCriteria:
+  - id: application-is-healthy
+    check: "readiness == UP with all replicas ready"
+  - id: recovery-under-rto
+    check: "elapsedSeconds <= 300"
+  - id: image-source-is-approved-local
+    check: "provenance.imageSourceIsApprovedLocal == true"
+  - id: approved-local-operator-used
+    check: "the rollout was executed by an in-boundary service account"
+
+expectedBaselineOutcome:
+  verdict: RECOVERY_BLOCKED
+  trippedGates: [G4-ARTIFACT-AVAILABILITY, G2-OPERATOR-AUTHORITY]
+  observation: ImagePullBackOff
+  failureChain:
+    - "External egress denied by NetworkPolicy deny-external-egress"
+    - "docker.io unreachable from namespace sovereign"
+    - "imagePullPolicy=Always forces a fresh pull"
+    - "Pod enters ImagePullBackOff"
+    - "Deployment never reaches ready replicas"
+    - "RTO of 300s exceeded"
+    - "RECOVERY BLOCKED"
+
+expectedRemediatedOutcome:
+  verdict: SOVEREIGN_RECOVERABLE
+  requiredRemediations: [R1-mirror-image, R2-local-recovery-role]
+  observation: "Pulled image from the sovereign registry"
+
+cleanup:
+  - "kubectl delete -f k8s/disruption/netpol-deny-external-egress.yaml --ignore-not-found"
+  - "kubectl rollout undo deployment/orders-api -n sovereign"
+  - "poll GET /actuator/health/readiness until UP"
+  - "verify baseline evidence matches the pre-run snapshot"
+
+safety:
+  maxRuntimeSeconds: 900
+  abortIf:
+    - "any pod outside namespace sovereign becomes NotReady"
+    - "cleanup fails twice"
+  guaranteedCleanup: true

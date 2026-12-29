@@ -1,0 +1,19 @@
+schemaVersion: "1.0"
+id: external-isolation
+name: External network isolation
+description: Removes all cross-boundary network paths while preserving internal resources.
+preconditions:
+  - Validated dependency graph
+  - Isolated clone or simulation view
+  - Boundary-crossing edges are classified
+actions:
+  - id: isolate-external-network
+    type: EXTERNAL_NETWORK_LOSS
+    scope: {}
+    parameters: {}
+duration: PT15M
+successCriteria:
+  - Affected recovery phases and failure chains are reported
+cleanupMetadata:
+  rollback: Discard projection and restore adapter-managed state
+safetyClassification: LOGICAL_ONLY

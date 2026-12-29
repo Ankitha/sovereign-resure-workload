@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: external-api-loss
+name: External API loss
+description: Removes external APIs and verifies optional or store-and-forward behavior.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, External API dependencies are classified]
+actions:
+  - {id: external-api-down, type: NODE_OUTAGE, scope: {nodeTypes: [EXTERNAL_API]}, parameters: {}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

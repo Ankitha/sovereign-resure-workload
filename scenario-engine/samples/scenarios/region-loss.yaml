@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: region-loss
+name: Entire sovereign region loss
+description: Removes resources in sovereign-east to expose regional concentration and recovery placement.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Region metadata is present]
+actions:
+  - {id: region-down, type: REGION_UNAVAILABLE, scope: {}, parameters: {region: sovereign-east}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

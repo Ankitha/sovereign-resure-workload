@@ -1,0 +1,69 @@
+# ===========================================================================
+# SCENARIO 3 — External monitoring unavailable (policy + live probe)
+# ===========================================================================
+apiVersion: sovereignrescue.io/v1
+kind: Scenario
+metadata:
+  id: external-monitoring-unavailable
+  version: "1.0"
+  target: orders-api
+  namespace: sovereign
+  executionMode: live
+  estimatedDurationSeconds: 180
+
+description: >-
+  Block only the telemetry path leaving the boundary. Everything else stays
+  reachable, which isolates the question "can an in-boundary operator still
+  observe and diagnose?" from "can the workload still run?".
+
+preflight:
+  - id: baseline-health-is-green
+    check: "GET /actuator/health/readiness == UP"
+  - id: local-metrics-available
+    check: "GET /actuator/prometheus returns 200 with a non-empty body"
+
+disruption:
+  - id: block-external-telemetry
+    adapter: network-policy-block
+    action: "kubectl apply -f k8s/disruption/netpol-block-external-telemetry.yaml"
+    verify: "GET /dependencies -> telemetry-collector.reachable == false"
+
+recovery:
+  - id: observe-from-inside
+    action: "GET /actuator/prometheus and kubectl get events -n sovereign"
+
+successCriteria:
+  - id: workload-still-runs
+    check: "jobViability.run.viable == true"
+  - id: in-boundary-observability-exists
+    check: "GET /actuator/prometheus returns 200 while external telemetry is blocked"
+  - id: operator-can-diagnose
+    check: "in-boundary operator can read pod logs and events"
+
+expectedBaselineOutcome:
+  verdict: RECOVERABLE_WITH_CONDITIONS
+  trippedGates: [G5-FALLBACK-EXISTS]
+  observation: "dns-resolution-failed"
+  failureChain:
+    - "External telemetry collector unreachable"
+    - "telemetry-collector is critical-for observe with no declared fallback"
+    - "jobViability.observe becomes false"
+    - "Workload continues serving traffic but is unobservable to the declared path"
+    - "RECOVERABLE WITH CONDITIONS"
+  note: >-
+    The workload keeps running. This scenario deliberately does NOT block
+    recovery, which is what makes it a good control: it shows the scoring
+    engine distinguishes "blind" from "down".
+
+expectedRemediatedOutcome:
+  verdict: SOVEREIGN_RECOVERABLE
+  requiredRemediations: [R3-local-telemetry-fallback]
+  observation: "local Prometheus scrape declared as the in-boundary fallback"
+
+cleanup:
+  - "kubectl delete -f k8s/disruption/netpol-block-external-telemetry.yaml --ignore-not-found"
+  - "verify GET /dependencies matches the pre-run snapshot"
+
+safety:
+  maxRuntimeSeconds: 400
+  guaranteedCleanup: true

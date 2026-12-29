@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: identity-outage
+name: Identity provider outage
+description: Removes all identity providers to reveal runtime and recovery authentication coupling.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Identity dependencies are modeled]
+actions:
+  - {id: identity-down, type: IDENTITY_UNAVAILABLE, scope: {}, parameters: {}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

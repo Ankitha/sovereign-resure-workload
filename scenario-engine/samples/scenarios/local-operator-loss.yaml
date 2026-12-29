@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: local-operator-loss
+name: Local operator unavailable
+description: Removes internal operators to test whether recovery depends on a single local team.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Operator locations are classified]
+actions:
+  - {id: local-operator-down, type: OPERATOR_UNAVAILABLE, scope: {boundaryLocations: [INTERNAL]}, parameters: {}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

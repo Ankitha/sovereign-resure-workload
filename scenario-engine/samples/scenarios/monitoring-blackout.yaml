@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: monitoring-blackout
+name: Monitoring blackout
+description: Removes telemetry services to evaluate isolated observability and recovery verification.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Monitoring paths are modeled]
+actions:
+  - {id: monitoring-down, type: MONITORING_UNAVAILABLE, scope: {}, parameters: {}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

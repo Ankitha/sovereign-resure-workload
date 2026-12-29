@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: registry-outage
+name: Artifact registry outage
+description: Removes all artifact registries to expose image pull and rebuild dependencies.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Artifact sources are modeled]
+actions:
+  - {id: registry-down, type: REGISTRY_UNAVAILABLE, scope: {}, parameters: {}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

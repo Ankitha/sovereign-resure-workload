@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: external-operator-loss
+name: External operator unavailable
+description: Removes external operators while retaining any authorized local operator.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Operator locations are classified]
+actions:
+  - {id: operator-down, type: OPERATOR_UNAVAILABLE, scope: {boundaryLocations: [EXTERNAL]}, parameters: {}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

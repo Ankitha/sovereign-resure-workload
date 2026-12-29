@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: datastore-latency
+name: Datastore latency degradation
+description: Degrades datastore nodes to evaluate sensitivity without declaring total data loss.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Datastore dependencies are modeled]
+actions:
+  - {id: datastore-slow, type: LATENCY_DEGRADATION, scope: {nodeTypes: [DATASTORE]}, parameters: {latencyMs: 2000, errorRatePercent: 5}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

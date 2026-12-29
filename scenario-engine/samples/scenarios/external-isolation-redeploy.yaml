@@ -1,0 +1,15 @@
+schemaVersion: "1.0"
+id: external-isolation-redeploy
+name: External isolation with redeploy
+description: Removes cross-boundary paths and the primary compute zone to test sovereign rebuild capability.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Recovery compute is modeled]
+actions:
+  - {id: isolate, type: EXTERNAL_NETWORK_LOSS, scope: {}, parameters: {}}
+  - id: rebuild-compute
+    type: ZONE_UNAVAILABLE
+    scope: {nodeTypes: [COMPUTE]}
+    parameters: {zone: zone-1}
+duration: PT15M
+successCriteria: [Local rebuild inputs remain available]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

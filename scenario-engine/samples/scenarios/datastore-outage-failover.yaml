@@ -1,0 +1,14 @@
+schemaVersion: "1.0"
+id: datastore-outage-failover
+name: Datastore outage and fallback
+description: Removes primary datastore resources and evaluates declared replica fallback.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Primary and replica roles are modeled]
+actions:
+  - id: datastore-down
+    type: NODE_OUTAGE
+    scope: {nodeTypes: [DATASTORE], metadataMatches: {role: primary}}
+    parameters: {}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

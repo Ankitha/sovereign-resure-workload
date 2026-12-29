@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: network-latency
+name: Network latency and degradation
+description: Degrades network nodes without declaring a complete outage.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Network nodes are modeled]
+actions:
+  - {id: network-slow, type: LATENCY_DEGRADATION, scope: {nodeTypes: [DNS_NETWORK]}, parameters: {latencyMs: 1500}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

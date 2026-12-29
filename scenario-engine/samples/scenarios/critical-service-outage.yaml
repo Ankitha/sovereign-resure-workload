@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: critical-service-outage
+name: Critical service outage
+description: Removes critical application services to identify their downstream recovery blast radius.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Critical services are identified]
+actions:
+  - {id: service-down, type: NODE_OUTAGE, scope: {nodeTypes: [SERVICE]}, parameters: {}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

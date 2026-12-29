@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: package-feed-outage
+name: Package feed outage
+description: Removes package feeds used during rebuild and patch operations.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Package feeds are modeled]
+actions:
+  - {id: feed-down, type: PACKAGE_FEED_UNAVAILABLE, scope: {}, parameters: {}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

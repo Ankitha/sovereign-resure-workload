@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+id: compute-zone-failure
+name: Compute zone failure
+description: Removes compute resources in zone-1 and tests modeled cross-zone fallback.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Zone metadata is present]
+actions:
+  - {id: zone-down, type: ZONE_UNAVAILABLE, scope: {nodeTypes: [COMPUTE]}, parameters: {zone: zone-1}}
+duration: PT15M
+successCriteria: [Affected recovery phases and failure chains are reported]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY

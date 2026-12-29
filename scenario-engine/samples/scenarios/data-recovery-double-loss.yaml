@@ -1,0 +1,12 @@
+schemaVersion: "1.0"
+id: data-recovery-double-loss
+name: Primary datastore and backup path loss
+description: Combines primary datastore loss with backup unavailability to test replica-only recovery.
+preconditions: [Validated dependency graph, Isolated clone or simulation view, Datastore roles and backup paths are modeled]
+actions:
+  - {id: primary-datastore-down, type: NODE_OUTAGE, scope: {nodeTypes: [DATASTORE], metadataMatches: {role: primary}}, parameters: {}}
+  - {id: backup-down, type: NODE_OUTAGE, scope: {nodeTypes: [BACKUP]}, parameters: {}}
+duration: PT15M
+successCriteria: [Replica fallback and restore-path loss are reported separately]
+cleanupMetadata: {rollback: Discard projection and restore adapter-managed state}
+safetyClassification: LOGICAL_ONLY
