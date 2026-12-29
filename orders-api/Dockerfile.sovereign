@@ -1,0 +1,65 @@
+# ---------------------------------------------------------------------------
+# SOVEREIGN image — the remediated supply chain.
+#
+# Base images come from the in-boundary registry and Maven resolves from an
+# in-boundary mirror. Build with:
+#
+#   docker build -f Dockerfile.sovereign \
+#     --build-arg SOVEREIGN_REGISTRY=<acr>.azurecr.io \
+#     --build-arg SOVEREIGN_MAVEN_MIRROR=http://nexus.sovereign.svc:8081/repository/maven-public/ \
+#     --build-arg IMAGE_REFERENCE=<acr>.azurecr.io/orders-api:sovereign .
+#
+# This is the artifact the remediation step introduces. Rebuilding from this
+# file with external egress blocked is the proof that rebuild independence is
+# real rather than declared.
+# ---------------------------------------------------------------------------
+ARG SOVEREIGN_REGISTRY=localhost:5000
+
+FROM ${SOVEREIGN_REGISTRY}/maven:3.9-eclipse-temurin-17 AS build
+ARG SOVEREIGN_MAVEN_MIRROR=http://nexus.sovereign.svc.cluster.local:8081/repository/maven-public/
+WORKDIR /build
+
+# Point Maven at the in-boundary mirror only. If the mirror is unreachable the
+# build fails loudly instead of silently falling back to Maven Central.
+RUN mkdir -p /root/.m2 && printf '%s\n' \
+    '<settings>' \
+    '  <mirrors>' \
+    '    <mirror>' \
+    '      <id>sovereign-mirror</id>' \
+    "      <url>${SOVEREIGN_MAVEN_MIRROR}</url>" \
+    '      <mirrorOf>*</mirrorOf>' \
+    '    </mirror>' \
+    '  </mirrors>' \
+    '</settings>' > /root/.m2/settings.xml
+
+COPY pom.xml .
+RUN mvn -B -q dependency:go-offline
+COPY src ./src
+RUN mvn -B -q clean package -DskipTests
+
+FROM ${SOVEREIGN_REGISTRY}/eclipse-temurin:17-jre-jammy
+WORKDIR /app
+
+RUN groupadd --system app && useradd --system --gid app --uid 10001 app \
+    && mkdir -p /var/backup/orders && chown -R app:app /var/backup
+
+COPY --from=build /build/target/orders-api-1.0.0.jar /app/app.jar
+
+ARG IMAGE_REFERENCE=localhost:5000/orders-api:sovereign
+ARG SOVEREIGN_MAVEN_MIRROR=http://nexus.sovereign.svc.cluster.local:8081/repository/maven-public/
+ENV IMAGE_REFERENCE=${IMAGE_REFERENCE} \
+    BUILD_SOURCE_FEED=${SOVEREIGN_MAVEN_MIRROR} \
+    JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC"
+
+LABEL org.opencontainers.image.title="orders-api" \
+      org.opencontainers.image.description="Sovereign Rescue reference workload (sovereign supply chain)" \
+      sovereignrescue.boundary="sovereign-supply-chain" \
+      sovereignrescue.package-feed="${SOVEREIGN_MAVEN_MIRROR}"
+
+USER app
+EXPOSE 8080
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=40s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:8080/actuator/health/liveness || exit 1
+
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

@@ -1,0 +1,120 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: orders-api
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  datasource:
+    url: ${DB_URL:jdbc:h2:mem:orders;DB_CLOSE_DELAY=-1}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db,sovereignBoundary
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+  metrics:
+    tags:
+      workload: orders-api
+      boundary: ${SOVEREIGN_BOUNDARY_ID:sovereign-a}
+
+# ---------------------------------------------------------------------------
+# Sovereign boundary declaration.
+#
+# Each entry is a dependency the workload may rely on and declares where it
+# lives relative to the sovereign boundary. GET /dependencies probes them live
+# and emits machine-readable evidence records that the Sovereign Rescue
+# engine consumes.
+#
+# Defaults deliberately point at EXTERNAL endpoints so a naive baseline looks
+# healthy while hiding cross-boundary assumptions. The `remediated` overlay
+# flips them to in-boundary targets.
+# ---------------------------------------------------------------------------
+sovereign:
+  boundary:
+    id: ${SOVEREIGN_BOUNDARY_ID:sovereign-a}
+    region: ${SOVEREIGN_REGION:local}
+  recovery:
+    rto-seconds: ${RTO_SECONDS:300}
+    operator-service-account: ${OPERATOR_SERVICE_ACCOUNT:unknown}
+  probe:
+    timeout-ms: ${PROBE_TIMEOUT_MS:2000}
+  # readiness fails when a dependency marked critical-for [run] is unreachable
+  fail-readiness-on-critical-run-dependency: ${FAIL_READINESS_ON_RUN_DEP:false}
+  dependencies:
+    - id: container-registry
+      display-name: Container image registry
+      type: artifact-store
+      location: ${REGISTRY_LOCATION:external}
+      endpoint: ${REGISTRY_ENDPOINT:https://registry-1.docker.io/v2/}
+      critical-for: [rebuild, recover]
+      fallback: ${REGISTRY_FALLBACK:}
+    - id: package-feed
+      display-name: Maven package feed
+      type: package-feed
+      location: ${PACKAGE_FEED_LOCATION:external}
+      endpoint: ${PACKAGE_FEED_ENDPOINT:https://repo.maven.apache.org/maven2/}
+      critical-for: [rebuild]
+      fallback: ${PACKAGE_FEED_FALLBACK:}
+    - id: identity-provider
+      display-name: Identity provider for admin operations
+      type: identity
+      location: ${IDENTITY_LOCATION:external}
+      endpoint: ${IDENTITY_ENDPOINT:https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration}
+      critical-for: [run, recover]
+      fallback: ${IDENTITY_FALLBACK:}
+    - id: telemetry-collector
+      display-name: Telemetry collector
+      type: monitoring
+      location: ${TELEMETRY_LOCATION:external}
+      endpoint: ${TELEMETRY_ENDPOINT:https://dc.services.visualstudio.com/v2/track}
+      critical-for: [observe]
+      fallback: ${TELEMETRY_FALLBACK:}
+    - id: primary-database
+      display-name: Orders database
+      type: datastore
+      location: ${DATABASE_LOCATION:sovereign}
+      endpoint: ${DATABASE_PROBE_ENDPOINT:}
+      critical-for: [run, recover]
+      fallback: ${DATABASE_FALLBACK:backup-store}
+    - id: backup-store
+      display-name: Backup destination
+      type: datastore
+      location: ${BACKUP_LOCATION:sovereign}
+      endpoint: ${BACKUP_PROBE_ENDPOINT:}
+      critical-for: [recover]
+      fallback: ${BACKUP_FALLBACK:}
+    - id: secret-store
+      display-name: Secret / key store
+      type: key-store
+      location: ${SECRET_STORE_LOCATION:sovereign}
+      endpoint: ${SECRET_STORE_ENDPOINT:}
+      critical-for: [run, recover]
+      fallback: ${SECRET_STORE_FALLBACK:}
+
+logging:
+  level:
+    com.sovereignrescue: INFO
